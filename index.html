@@ -1,0 +1,3327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공부 메이트 스터디 플래너 ✨</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for lightweight UI sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 로고 및 오늘 날짜 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xl shadow-md shadow-indigo-500/20">
+                    📚
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight flex items-center gap-1.5">
+                        공부 메이트
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">PLANNER</span>
+                    </h1>
+                    <p id="header-current-date" class="text-xs text-slate-500 dark:text-slate-400 font-medium">날짜 불러오는 중...</p>
+                </div>
+            </div>
+
+            <!-- 우측 컨트롤 배지 & 버튼 그룹 -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- 보유 포인트 배지 -->
+                <button onclick="openRewardModal('growth')" title="포인트 상점 & 메이트 성장"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs sm:text-sm font-extrabold transition active:scale-95">
+                    <span>🪙</span>
+                    <span id="header-points-display">300</span><span>P</span>
+                </button>
+
+                <!-- 출석체크 버튼 -->
+                <button onclick="openAttendanceModal()" id="attendance-header-btn" title="일일 출석체크"
+                    class="relative flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold transition active:scale-95">
+                    <span>📅</span>
+                    <span class="hidden sm:inline">출석</span>
+                    <span id="attendance-streak-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-600 text-white font-extrabold">0일</span>
+                    <span id="attendance-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+                </button>
+
+                <!-- 과목 관리 버튼 -->
+                <button onclick="openSubjectModal()" title="과목 관리"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition active:scale-95">
+                    <span>🎨</span>
+                    <span class="hidden sm:inline">과목 관리</span>
+                </button>
+
+                <!-- 튜토리얼 다시보기 버튼 -->
+                <button onclick="openTutorialModal(0)" title="사용법 튜토리얼"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-bold transition active:scale-95">
+                    <span>❓</span>
+                    <span class="hidden sm:inline">튜토리얼</span>
+                </button>
+
+                <!-- 계정 및 동기화 버튼 -->
+                <button onclick="openAccountModal()" id="account-status-btn" title="계정 및 데이터 동기화"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition active:scale-95">
+                    <span id="account-status-icon">👤</span>
+                    <span id="account-status-label" class="hidden md:inline max-w-[90px] truncate">로그인</span>
+                </button>
+
+                <!-- 다크모드 토글 -->
+                <button id="theme-toggle" title="테마 변경"
+                    class="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95" aria-label="다크모드 전환">
+                    <span id="theme-icon-sun" class="hidden dark:inline text-base">☀️</span>
+                    <span id="theme-icon-moon" class="inline dark:hidden text-base">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 상단 메인 탭 네비게이션 (내 플래너 vs 스터디 그룹) -->
+    <nav class="bg-white/60 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800/80 backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
+            <button type="button" id="main-nav-planner" onclick="switchMainView('planner')"
+                class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1.5">
+                <span>📚</span> 내 플래너
+            </button>
+            <button type="button" id="main-nav-group" onclick="switchMainView('group')"
+                class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center gap-1.5">
+                <span>👥</span> 스터디 그룹
+                <span id="nav-group-live-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 메인 대시보드 컨텐츠 (뷰 1: 내 플래너) -->
+    <main id="view-planner" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- 상단 앱 소개 & 사용 가이드 배너 -->
+        <section id="intro-guide-banner" class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white p-5 sm:p-7 shadow-lg shadow-indigo-500/15">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div class="space-y-2 max-w-2xl">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-extrabold tracking-wide">
+                        <span>✨</span> 나만의 귀여운 공부 파트너와 함께하는 습관 형성
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
+                        오늘의 집중이 메이트의 성장이 됩니다!
+                    </h2>
+                    <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed">
+                        과목별 집중 타이머를 측정하고 학습 계획을 완료해 <strong>포인트(P)</strong>와 <strong>경험치(EXP)</strong>를 모아보세요.
+                        모은 포인트로 메이트를 레벨업하고 귀여운 꾸미기 아이템도 장착할 수 있습니다.
+                    </p>
+                </div>
+
+                <!-- 핵심 기능 3단계 요약 카드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+                    <div class="p-3 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/15">
+                        <div class="text-base mb-1">⏱️ 1. 집중 측정</div>
+                        <p class="text-[11px] text-indigo-100 leading-snug">스톱워치·뽀모도로로 공부 시간과 보상 적립</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/15">
+                        <div class="text-base mb-1">📝 2. 계획 달성</div>
+                        <p class="text-[11px] text-indigo-100 leading-snug">할 일 완료 보상 획득 및 실수 시 휴지통 복구</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/15">
+                        <div class="text-base mb-1">🦉 3. 메이트 육성</div>
+                        <p class="text-[11px] text-indigo-100 leading-snug">출석체크와 포인트 상점으로 캐릭터 꾸미기</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 배너 접기/펼치기 버튼 -->
+            <div class="relative z-10 mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-indigo-100 font-medium">💡 팁: 상단의 <strong>[과목 관리]</strong>에서 나만의 과목과 색상을 자유롭게 추가해 보세요!</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="openTutorialModal(0)"
+                        class="px-3 py-1 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-extrabold transition shadow-sm">
+                        🎓 1분 튜토리얼 시작
+                    </button>
+                    <button type="button" onclick="toggleIntroBanner()" id="toggle-intro-btn"
+                        class="px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-bold transition">
+                        소개 접기 ▲
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 대시보드 2단 그리드 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- 좌측 컬럼: 공부 메이트 위젯 & 집중 타이머 & 목표 통계 (5칸) -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- 1. 공부 메이트 위젯 카드 -->
+                <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span id="mate-level-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lv.1 새싹</span>
+                            <h2 id="mate-display-name" class="text-base font-extrabold">부엉이</h2>
+                            <span id="mate-species-subtitle" class="text-xs text-slate-400 font-medium">지혜로운 부엉이</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="openRewardModal('shop')" title="꾸미기 상점" class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold transition">
+                                🛍️ 상점
+                            </button>
+                            <button type="button" onclick="openCharacterModal(true)" title="메이트 변경" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
+                                변경
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/80 to-violet-50/80 dark:from-slate-800/80 dark:to-indigo-950/30 border border-indigo-100/80 dark:border-slate-700/70">
+                        <button type="button" onclick="petMate()" title="메이트 쓰다듬기" class="relative w-16 h-16 rounded-2xl bg-white dark:bg-slate-900 shadow-sm flex items-center justify-center shrink-0 cursor-pointer group">
+                            <span id="mate-hat-slot" class="absolute -top-2.5 text-xl pointer-events-none"></span>
+                            <span id="mate-avatar-emoji" class="text-4xl animate-float transition-transform duration-200">🦉</span>
+                            <span id="mate-acc-slot" class="absolute -bottom-1 -right-1 text-lg pointer-events-none"></span>
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <p id="mate-speech-bubble" class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 leading-snug mb-2.5">
+                                "오늘 배운 내용을 머릿속에 차곡차곡 정리해보자!"
+                            </p>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                    <span>성장 경험치</span>
+                                    <span id="mate-exp-text">0 / 100 EXP</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden">
+                                    <div id="mate-exp-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 집중 공부 타이머 카드 -->
+                <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <span>⏱️</span> 집중 타이머
+                        </h2>
+                        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-bold">
+                            <button type="button" id="mode-stopwatch-btn" onclick="setTimerMode('stopwatch')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition">
+                                스톱워치
+                            </button>
+                            <button type="button" id="mode-pomodoro-btn" onclick="setTimerMode('pomodoro')" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 transition">
+                                뽀모도로 25분
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="timer-subject-select" class="block text-xs font-bold text-slate-500 dark:text-slate-400">공부할 과목 선택</label>
+                            <button type="button" onclick="openSubjectModal()" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                                + 과목 추가/관리
+                            </button>
+                        </div>
+                        <select id="timer-subject-select" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </select>
+                    </div>
+
+                    <div class="py-5 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-center mb-4">
+                        <div id="timer-status-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 mb-2">
+                            대기 중
+                        </div>
+                        <div id="timer-display" class="text-4xl sm:text-5xl font-extrabold tracking-wider font-mono text-slate-900 dark:text-white">
+                            00:00:00
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+                            1분 집중당 <strong class="text-indigo-600 dark:text-indigo-400">+2P</strong> & <strong class="text-violet-600 dark:text-violet-400">+5 EXP</strong> 적립
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="timer-start-btn" onclick="toggleTimer()" class="col-span-2 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-1.5">
+                            <span id="timer-start-icon">▶️</span>
+                            <span id="timer-start-text">집중 시작</span>
+                        </button>
+                        <button type="button" onclick="recordAndResetTimer()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-md shadow-emerald-500/20 transition">
+                            ✅ 기록
+                        </button>
+                    </div>
+                    <div class="mt-2 flex justify-end">
+                        <button type="button" onclick="resetTimerOnly()" class="text-xs font-semibold text-slate-400 hover:text-rose-500 transition px-2 py-1">
+                            초기화 (기록 안 함)
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 3. 오늘의 목표 달성률 및 과목별 통계 -->
+                <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-extrabold flex items-center gap-2">
+                            <span>📊</span> 오늘의 목표 & 통계
+                        </h2>
+                        <button onclick="openGoalModal()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline px-2 py-1 rounded-lg">
+                            목표 수정 ✏️
+                        </button>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 mb-4">
+                        <div class="flex items-end justify-between mb-2">
+                            <div>
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">오늘 총 공부 시간</span>
+                                <div id="today-total-study-text" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                                    0시간 0분
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="goal-percentage-text" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">0%</span>
+                                <div id="daily-goal-target-text" class="text-xs text-slate-500 dark:text-slate-400">목표 4시간 0분</div>
+                            </div>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div id="daily-goal-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">과목별 누적 시간</h3>
+                        <div id="subject-stats-list" class="space-y-2.5">
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 우측 컬럼: 오늘의 할 일 (스터디 투두 플래너) (7칸) -->
+            <div class="lg:col-span-7 space-y-6">
+                <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h2 class="text-lg font-extrabold flex items-center gap-2">
+                                <span>📝</span> 오늘의 학습 계획 (To-Do)
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">할 일을 완료하고 포인트와 메이트 경험치를 획득하세요!</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openTrashModal()" id="open-trash-btn" title="삭제된 학습 계획 복구"
+                                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:scale-95">
+                                <span>🗑️</span>
+                                <span>휴지통</span>
+                                <span id="trash-count-badge" class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold hidden">0</span>
+                            </button>
+                            <span id="task-completion-badge" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">
+                                0 / 0 완료
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 새 할 일 추가 폼 -->
+                    <form id="add-task-form" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 mb-5 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div class="sm:col-span-4 flex gap-1.5">
+                                <select id="task-subject-select" aria-label="과목 선택" class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </select>
+                                <button type="button" onclick="openSubjectModal()" title="새 과목 추가"
+                                    class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-indigo-600 dark:text-indigo-400 font-extrabold text-sm shrink-0 transition">
+                                    +
+                                </button>
+                            </div>
+                            <div class="sm:col-span-5">
+                                <input type="text" id="task-title-input" required maxlength="60" placeholder="예: 영단어 Day 15 암기하기"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <select id="task-difficulty-select" onchange="updateTaskRewardPreview()" aria-label="난이도 선택"
+                                    class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="easy">가벼움 (+15P)</option>
+                                    <option value="normal" selected>보통 (+30P)</option>
+                                    <option value="hard">집중 (+50P)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <span id="task-reward-preview" class="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                완료 보상: 🪙 +30P · ✨ +15 EXP
+                            </span>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                                + 계획 추가
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 필터 탭 -->
+                    <div class="flex items-center justify-between gap-2 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <div class="flex items-center gap-1.5 text-xs font-bold">
+                            <button type="button" onclick="setTaskFilter('all')" id="filter-all-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition">전체</button>
+                            <button type="button" onclick="setTaskFilter('active')" id="filter-active-btn" class="px-3 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">진행 중</button>
+                            <button type="button" onclick="setTaskFilter('completed')" id="filter-completed-btn" class="px-3 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">완료됨</button>
+                        </div>
+                        <button type="button" onclick="clearCompletedTasks()" class="text-xs font-semibold text-slate-400 hover:text-rose-500 transition">
+                            완료 항목 휴지통으로 이동
+                        </button>
+                    </div>
+
+                    <!-- 할 일 목록 컨테이너 -->
+                    <div id="task-list-container" class="space-y-2.5 min-h-[260px]">
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 메인 대시보드 컨텐츠 (뷰 2: 열품타 스타일 스터디 그룹) -->
+    <!-- ===================================================================== -->
+    <main id="view-group" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <section class="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-7 shadow-lg border border-indigo-500/20">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 text-xs font-extrabold">
+                        <span>🔥</span> 실시간 캠스터디 & 공부시간 랭킹
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">함께 공부하면 집중력이 2배!</h2>
+                    <p class="text-xs sm:text-sm text-slate-300">
+                        친구들과 스터디 그룹을 만들고 실시간 공부 시간과 현재 집중 중인 과목을 서로 확인해 보세요. (체험용 코드: <strong class="text-amber-300 font-mono">STUDY1</strong>)
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="openJoinGroupModal()"
+                        class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-extrabold transition active:scale-95">
+                        🔑 초대 코드로 입장
+                    </button>
+                    <button type="button" onclick="openCreateGroupModal()"
+                        class="px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-500/30 transition active:scale-95">
+                        + 새 그룹 만들기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div id="joined-groups-bar" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        <div id="group-detail-container"></div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 0: 공부 메이트 선택 & 변경 모달 -->
+    <!-- ===================================================================== -->
+    <div id="character-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-2">
+                <h3 id="character-modal-title" class="text-lg font-extrabold">함께 공부할 메이트를 선택하세요!</h3>
+                <button type="button" id="character-modal-close-btn" onclick="closeCharacterModal()" class="hidden p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">공부할수록 경험치가 쌓여 메이트가 레벨업합니다.</p>
+
+            <div id="character-species-grid" class="grid grid-cols-2 gap-2.5 mb-4"></div>
+
+            <form id="character-select-form" class="space-y-4">
+                <div>
+                    <label for="character-nickname-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">메이트 애칭 지어주기</label>
+                    <input type="text" id="character-nickname-input" maxlength="10" required placeholder="예: 부엉이, 치즈, 모찌, 코코"
+                        class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div id="mate-change-cost-notice" class="hidden p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-amber-800 dark:text-amber-300">메이트 변경 비용 (보유: <strong id="mate-change-current-pts">0</strong>P)</span>
+                    <span class="font-extrabold text-amber-600 dark:text-amber-400">200 P 소모</span>
+                </div>
+
+                <button type="submit" id="character-submit-btn" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-indigo-500/20 transition">
+                    이 메이트와 함께 공부 시작하기 ✨
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 1: 사용자 지정 과목 관리 모달 -->
+    <!-- ===================================================================== -->
+    <div id="subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold">🎨 공부 과목 추가 및 관리</h3>
+                <button type="button" onclick="closeSubjectModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+
+            <form id="add-subject-form" class="space-y-3 mb-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                <div>
+                    <label for="new-subject-name" class="block text-xs font-bold mb-1.5">새 과목 이름</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-subject-name" maxlength="15" required placeholder="예: 과학탐구, 코딩, 자격증"
+                            class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition shrink-0">
+                            + 추가
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <span class="block text-xs font-bold mb-1.5 text-slate-500 dark:text-slate-400">과목 대표 색상</span>
+                    <div id="subject-color-presets" class="flex flex-wrap gap-2"></div>
+                </div>
+            </form>
+
+            <div>
+                <h4 class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">등록된 과목 목록</h4>
+                <div id="manage-subject-list" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 2: 일일 출석체크 모달 -->
+    <!-- ===================================================================== -->
+    <div id="attendance-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop-in text-center">
+            <div class="flex justify-end">
+                <button type="button" onclick="closeAttendanceModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <div class="w-16 h-16 mx-auto mb-3 rounded-3xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-3xl">
+                📅
+            </div>
+            <h3 class="text-lg font-extrabold mb-1">매일매일 출석체크</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">연속 출석할수록 더 많은 보너스 포인트를 드려요!</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="text-[11px] font-bold text-slate-400 mb-0.5">연속 출석일</div>
+                    <div id="modal-streak-days" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0일째</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="text-[11px] font-bold text-slate-400 mb-0.5">누적 출석일</div>
+                    <div id="modal-total-days" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">총 0일</div>
+                </div>
+            </div>
+
+            <button type="button" id="claim-attendance-btn" onclick="claimDailyAttendance()"
+                class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-500/20 transition">
+                출석 도장 찍고 +50P 받기 🎉
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 3: 포인트 상점 & 메이트 성장 모달 -->
+    <!-- ===================================================================== -->
+    <div id="reward-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-extrabold">🛍️ 메이트 성장 & 상점</h3>
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-xs font-extrabold">
+                        🪙 <span id="reward-modal-points">300</span>P
+                    </span>
+                </div>
+                <button type="button" onclick="closeRewardModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold mb-4">
+                <button type="button" id="reward-tab-growth" onclick="switchRewardTab('growth')" class="py-2 rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition">메이트 성장</button>
+                <button type="button" id="reward-tab-shop" onclick="switchRewardTab('shop')" class="py-2 rounded-xl text-slate-500 transition">꾸미기 상점</button>
+                <button type="button" id="reward-tab-history" onclick="switchRewardTab('history')" class="py-2 rounded-xl text-slate-500 transition">포인트 내역</button>
+            </div>
+
+            <div id="reward-panel-growth" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                <div id="growth-tab-content"></div>
+            </div>
+
+            <div id="reward-panel-shop" class="hidden">
+                <div id="cosmetic-shop-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div id="reward-panel-history" class="hidden">
+                <div id="reward-history-list" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 4: 일일 목표 공부 시간 설정 모달 -->
+    <!-- ===================================================================== -->
+    <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold">🎯 일일 목표 공부 시간</h3>
+                <button type="button" onclick="closeGoalModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">하루에 달성하고 싶은 목표 학습 시간을 설정하세요.</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <div>
+                    <label for="goal-hours-input" class="block text-xs font-bold mb-1">시간</label>
+                    <input type="number" id="goal-hours-input" min="0" max="24" value="4"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="goal-mins-input" class="block text-xs font-bold mb-1">분</label>
+                    <input type="number" id="goal-mins-input" min="0" max="59" step="5" value="0"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium">취소</button>
+                <button type="button" onclick="saveDailyGoal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 5: 계정 회원가입 · 로그인 및 데이터 동기화 모달 -->
+    <!-- ===================================================================== -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold">🔐 학습자 계정 & 데이터 동기화</h3>
+                <button type="button" onclick="closeAccountModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 mb-4 text-xs space-y-1.5">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-500 dark:text-slate-400">연결 상태</span>
+                    <span id="account-modal-status" class="font-extrabold text-indigo-600 dark:text-indigo-400">게스트 (이 기기 전용)</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-500 dark:text-slate-400">저장 상태</span>
+                    <span id="last-sync-label" class="font-semibold text-slate-700 dark:text-slate-300">대기 중</span>
+                </div>
+            </div>
+
+            <!-- 비로그인 상태 뷰 -->
+            <div id="auth-guest-view">
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold mb-4">
+                    <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                        로그인
+                    </button>
+                    <button type="button" id="auth-tab-signup" onclick="switchAuthTab('signup')" class="py-2 rounded-xl text-slate-500 transition">
+                        회원가입
+                    </button>
+                </div>
+
+                <form id="account-login-form" class="space-y-3">
+                    <div>
+                        <label for="auth-username-input" class="block text-xs font-bold mb-1">아이디 (영문·숫자 3자 이상)</label>
+                        <input type="text" id="auth-username-input" minlength="3" maxlength="20" required placeholder="예: study123"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div id="auth-nickname-field" class="hidden">
+                        <label for="account-nickname-input" class="block text-xs font-bold mb-1">표시할 닉네임 (선택)</label>
+                        <input type="text" id="account-nickname-input" maxlength="16" placeholder="예: 열공하는 수험생"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label for="auth-password-input" id="auth-password-label" class="block text-xs font-bold mb-1">비밀번호 (4자 이상)</label>
+                        <input type="password" id="auth-password-input" minlength="4" maxlength="32" required placeholder="••••••••"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div id="auth-password-confirm-field" class="hidden">
+                        <label for="auth-password-confirm-input" class="block text-xs font-bold mb-1">비밀번호 확인 (한 번 더 입력)</label>
+                        <input type="password" id="auth-password-confirm-input" minlength="4" maxlength="32" placeholder="••••••••"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <p id="auth-error-msg" class="hidden text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/50 px-3 py-2 rounded-xl"></p>
+
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-extrabold shadow-md shadow-indigo-500/20 transition">
+                        로그인하기 🔓
+                    </button>
+                </form>
+            </div>
+
+            <!-- 로그인 완료 상태 뷰 -->
+            <div id="auth-logged-in-view" class="hidden space-y-3">
+                <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">로그인된 계정</div>
+                        <div id="logged-in-nickname-display" class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">닉네임</div>
+                        <div id="logged-in-id-display" class="text-xs text-slate-500 dark:text-slate-400">@user_id</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+                        ✅ 계정 연동 중
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="manualCloudSync()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+                        🔄 지금 저장
+                    </button>
+                    <button type="button" onclick="logoutAccount()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition">
+                        🚪 로그아웃
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <button type="button" id="guest-continue-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
+                    창 닫기
+                </button>
+                <button type="button" onclick="resetAllDataConfirm()" class="text-xs font-semibold text-rose-500 hover:underline">
+                    현재 화면 데이터 초기화
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 6: 삭제된 학습 계획 복구 (휴지통) 모달 -->
+    <!-- ===================================================================== -->
+    <div id="trash-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-extrabold">🗑️ 삭제된 학습 계획 보관함</h3>
+                    <span id="trash-modal-count" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">0개</span>
+                </div>
+                <button type="button" onclick="closeTrashModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">실수로 삭제한 계획을 원래 상태 그대로 복구할 수 있습니다.</p>
+
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <button type="button" onclick="restoreAllDeletedTasks()" id="restore-all-btn"
+                    class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-600 dark:text-indigo-300 text-xs font-bold transition">
+                    ♻️ 전체 복구하기
+                </button>
+                <button type="button" onclick="emptyTrashTasks()" id="empty-trash-btn"
+                    class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold transition">
+                    휴지통 비우기
+                </button>
+            </div>
+
+            <div id="trash-list-container" class="max-h-72 overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 7: 단계별 인터랙티브 튜토리얼 모달 -->
+    <!-- ===================================================================== -->
+    <div id="tutorial-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+                <span id="tutorial-step-badge" class="px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">
+                    STEP 1 / 5
+                </span>
+                <button type="button" onclick="closeTutorialModal(true)" class="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-2 py-1 rounded-lg">
+                    건너뛰기 ✕
+                </button>
+            </div>
+
+            <div id="tutorial-step-content" class="text-center py-2"></div>
+            <div id="tutorial-dots" class="flex items-center justify-center gap-1.5 my-5"></div>
+
+            <div class="flex items-center justify-between gap-2.5">
+                <button type="button" id="tutorial-prev-btn" onclick="prevTutorialStep()"
+                    class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition">
+                    ← 이전
+                </button>
+                <button type="button" id="tutorial-next-btn" onclick="nextTutorialStep()"
+                    class="flex-1 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-500/20 transition">
+                    다음 단계 →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 8: 새 스터디 그룹 만들기 모달 -->
+    <!-- ===================================================================== -->
+    <div id="create-group-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold">🔥 새 스터디 그룹 만들기</h3>
+                <button type="button" onclick="closeCreateGroupModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">그룹을 생성하면 친구를 초대할 수 있는 6자리 코드가 즉시 발급됩니다.</p>
+
+            <form id="create-group-form" class="space-y-4">
+                <div>
+                    <label for="new-group-name" class="block text-xs font-bold mb-1.5">그룹 이름</label>
+                    <input type="text" id="new-group-name" maxlength="24" required placeholder="예: 새벽 기상 열공반, 수능 D-100 챌린지"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="new-group-desc" class="block text-xs font-bold mb-1.5">그룹 한줄 소개 (선택)</label>
+                    <input type="text" id="new-group-desc" maxlength="50" placeholder="예: 하루 4시간 이상 순공시간 인증해요!"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="new-group-goal-hours" class="block text-xs font-bold mb-1.5">그룹 권장 일일 목표 시간 (시간)</label>
+                    <input type="number" id="new-group-goal-hours" min="1" max="18" value="4" required
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-md shadow-indigo-500/20 transition">
+                    그룹 생성 및 초대코드 발급 ✨
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 9: 초대 코드로 스터디 그룹 입장 모달 -->
+    <!-- ===================================================================== -->
+    <div id="join-group-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold">🔑 초대 코드로 그룹 입장</h3>
+                <button type="button" onclick="closeJoinGroupModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">친구에게 공유받은 6자리 영문·숫자 초대 코드를 입력하세요. (체험 코드: <strong class="font-mono text-indigo-600 dark:text-indigo-400">STUDY1</strong>)</p>
+
+            <form id="join-group-form" class="space-y-4">
+                <div>
+                    <label for="join-group-code-input" class="block text-xs font-bold mb-1.5">6자리 초대 코드</label>
+                    <input type="text" id="join-group-code-input" maxlength="6" required placeholder="예: STUDY1"
+                        class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-lg font-mono font-extrabold uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-md shadow-indigo-500/20 transition">
+                    그룹 참여하기 🚀
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 애플리케이션 상태 및 로컬 스토리지 설정 (GitHub Pages & 로컬 파일 100% 호환)
+         */
+        const STORAGE_KEY = 'focus_study_planner_mate_v3';
+        const ACCOUNTS_DB_KEY = 'study_mate_accounts_db_v1';
+        const GROUPS_DB_KEY = 'study_mate_groups_db_v1';
+        const MATE_CHANGE_COST = 200;
+
+        const TUTORIAL_STEPS = [
+            {
+                emoji: '🦉✨',
+                title: '1. 나만의 공부 메이트와 인사하기',
+                desc: '함께 공부할 캐릭터를 선택하고 애칭을 지어주세요. 메이트를 클릭해 쓰다듬으면 응원 메시지를 들을 수 있고, 공부할수록 레벨이 올라갑니다!',
+                tip: '💡 상단 [상점]에서 학사모, 열공 안경 등 귀여운 아이템도 입혀줄 수 있어요.'
+            },
+            {
+                emoji: '🎨📚',
+                title: '2. 나만의 과목 추가 및 색상 설정',
+                desc: '상단 [과목 관리] 또는 타이머 옆 [+ 과목 추가/관리] 버튼을 눌러 국어·수학·코딩 등 원하는 과목과 고유 색상을 자유롭게 등록할 수 있습니다.',
+                tip: '💡 과목별로 누적 공부 시간이 자동 집계되어 오늘의 학습 비율을 한눈에 보여줍니다.'
+            },
+            {
+                emoji: '⏱️🔥',
+                title: '3. 집중 타이머로 시간 & 보상 적립',
+                desc: '자유롭게 측정하는 [스톱워치]와 25분 집중 [뽀모도로] 모드를 지원합니다. 1분 이상 집중 후 [✅ 기록]을 누르면 분당 +2P와 +5 EXP가 지급됩니다.',
+                tip: '💡 뽀모도로 25분 완주 시 +20P 추가 보너스도 함께 받을 수 있어요!'
+            },
+            {
+                emoji: '📝♻️',
+                title: '4. 학습 계획 완료 & 휴지통 복구',
+                desc: '난이도(가벼움·보통·집중)에 따라 할 일을 추가하고 완료 체크 시 포인트를 받으세요. 실수로 지운 계획은 하단 [↩️ 실행 취소]나 우측 상단 [🗑️ 휴지통]에서 언제든 복구됩니다.',
+                tip: '💡 복구 시 완료 여부와 보상 내역이 그대로 유지되어 중복 차감 걱정이 없습니다.'
+            },
+            {
+                emoji: '📅👥',
+                title: '5. 매일 출석체크 & 스터디 그룹',
+                desc: '매일 상단 [📅 출석] 버튼으로 연속 출석 보너스를 챙기고, [👥 스터디 그룹] 탭에서 친구들과 순공시간 랭킹을 함께 확인해 보세요!',
+                tip: '🎉 준비 완료! 지금 바로 첫 번째 학습 계획을 세워볼까요?'
+            }
+        ];
+
+        const CHARACTER_SPECIES = {
+            owl: {
+                id: 'owl',
+                emoji: '🦉',
+                label: '지혜로운 부엉이',
+                defaultName: '부엉이',
+                desc: '밤늦게까지 함께 집중해주는 똑똑한 친구',
+                quotes: [
+                    '오늘 배운 내용을 머릿속에 차곡차곡 정리해보자!',
+                    '집중하는 눈빛이 정말 멋져! 조금만 더 힘내자 ✨',
+                    '작은 습관이 모여 큰 실력이 되는 거야 부엉!'
+                ]
+            },
+            cat: {
+                id: 'cat',
+                emoji: '🐱',
+                label: '느긋한 치즈냥',
+                defaultName: '치즈',
+                desc: '지칠 때마다 따뜻한 위로를 건네는 고양이',
+                quotes: [
+                    '너무 조급해하지 마냥~ 한 문제씩 풀어가면 돼!',
+                    '목표 달성하면 나랑 같이 맛있는 간식 먹자냥 🐟',
+                    '지금까지 정말 잘해왔어! 잠깐 기지개도 펴자~'
+                ]
+            },
+            rabbit: {
+                id: 'rabbit',
+                emoji: '🐰',
+                label: '부지런한 모찌토끼',
+                defaultName: '모찌',
+                desc: '깡충깡충 목표를 향해 달려가는 에너지 메이트',
+                quotes: [
+                    '오늘 세운 계획 모두 클리어하러 출발! 깡충!',
+                    '타이머가 돌아갈 때마다 레벨업에 가까워지고 있어!',
+                    '포기하지 않는 네가 제일 빛나 ✨'
+                ]
+            },
+            dog: {
+                id: 'dog',
+                emoji: '🐶',
+                label: '든든한 코코강아지',
+                defaultName: '코코',
+                desc: '언제나 곁에서 꼬리를 흔들며 응원하는 단짝',
+                quotes: [
+                    '멍! 오늘도 책상 앞에 앉은 것부터 대단해!',
+                    '나랑 같이 25분만 딱 집중해보자! 할 수 있어!',
+                    '공부 끝날 때까지 내가 옆에서 든든하게 지켜줄게 🐾'
+                ]
+            }
+        };
+
+        const COLOR_PRESETS = [
+            { name: '인디고', hex: '#6366f1' },
+            { name: '에메랄드', hex: '#10b981' },
+            { name: '로즈', hex: '#f43f5e' },
+            { name: '앰버', hex: '#f59e0b' },
+            { name: '바이올렛', hex: '#8b5cf6' },
+            { name: '스카이', hex: '#0ea5e9' },
+            { name: '틸', hex: '#14b8a6' },
+            { name: '오렌지', hex: '#f97316' },
+            { name: '핑크', hex: '#ec4899' },
+            { name: '라임', hex: '#84cc16' }
+        ];
+
+        const COSMETIC_ITEMS = [
+            { id: 'hat_grad', slot: 'hat', emoji: '🎓', name: '명예 학사모', cost: 150, desc: '지적인 분위기를 더해주는 학사모' },
+            { id: 'hat_crown', slot: 'hat', emoji: '👑', name: '집중왕 왕관', cost: 350, desc: '오늘의 공부 챔피언을 위한 황금 왕관' },
+            { id: 'hat_sprout', slot: 'hat', emoji: '🌱', name: '새싹 머리핀', cost: 100, desc: '매일 조금씩 자라나는 귀여운 새싹' },
+            { id: 'acc_glasses', slot: 'acc', emoji: '👓', name: '열공 안경', cost: 120, desc: '선명한 집중력을 선사하는 동그리 안경' },
+            { id: 'acc_book', slot: 'acc', emoji: '📖', name: '마법 전공서', cost: 200, desc: '지식이 쏙쏙 들어오는 신비한 책' },
+            { id: 'acc_medal', slot: 'acc', emoji: '🏅', name: '성실 메달', cost: 280, desc: '꾸준히 노력한 메이트에게 주어지는 메달' }
+        ];
+
+        const DIFFICULTY_REWARDS = {
+            easy: { label: '가벼움', points: 15, exp: 10 },
+            normal: { label: '보통', points: 30, exp: 20 },
+            hard: { label: '집중', points: 50, exp: 35 }
+        };
+
+        const defaultState = {
+            darkMode: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches,
+            tutorialCompleted: false,
+            dailyGoalMinutes: 240,
+            points: 300,
+            userProfile: {
+                userId: '',
+                nickname: '게스트',
+                isLoggedIn: false
+            },
+            joinedGroups: [],
+            activeGroupCode: '',
+            attendance: {
+                streak: 0,
+                lastCheckDate: null,
+                totalDays: 0
+            },
+            mate: {
+                initialized: true,
+                species: 'owl',
+                name: '부엉이',
+                level: 1,
+                exp: 0,
+                ownedItems: [],
+                equippedHat: '',
+                equippedAcc: ''
+            },
+            subjects: [
+                { id: 'sub_kor', name: '국어', color: '#f43f5e', todaySeconds: 0 },
+                { id: 'sub_math', name: '수학', color: '#6366f1', todaySeconds: 0 },
+                { id: 'sub_eng', name: '영어', color: '#10b981', todaySeconds: 0 },
+                { id: 'sub_etc', name: '탐구/기타', color: '#f59e0b', todaySeconds: 0 }
+            ],
+            selectedSubjectId: 'sub_math',
+            tasks: [
+                { id: 'task_1', subjectId: 'sub_math', title: '수학 기출문제 1회분 풀고 오답 정리하기', difficulty: 'hard', completed: false, rewardClaimed: false },
+                { id: 'task_2', subjectId: 'sub_eng', title: '필수 영단어 40개 암기 테스트', difficulty: 'normal', completed: false, rewardClaimed: false }
+            ],
+            deletedTasks: [],
+            pointHistory: [
+                { id: 'hist_init', reason: '공부 메이트 환영 보너스 🎉', amount: 300, date: new Date().toLocaleDateString('ko-KR') }
+            ],
+            lastSavedDate: new Date().toDateString()
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+
+                const todayStr = new Date().toDateString();
+                let subjects = Array.isArray(parsed.subjects) && parsed.subjects.length > 0
+                    ? parsed.subjects
+                    : defaultState.subjects;
+
+                if (parsed.lastSavedDate && parsed.lastSavedDate !== todayStr) {
+                    subjects = subjects.map(s => ({ ...s, todaySeconds: 0 }));
+                }
+
+                return {
+                    ...defaultState,
+                    ...parsed,
+                    userProfile: {
+                        ...defaultState.userProfile,
+                        ...(parsed.userProfile || {})
+                    },
+                    joinedGroups: Array.isArray(parsed.joinedGroups) ? parsed.joinedGroups : [],
+                    activeGroupCode: parsed.activeGroupCode || '',
+                    attendance: {
+                        ...defaultState.attendance,
+                        ...(parsed.attendance || {})
+                    },
+                    mate: {
+                        ...defaultState.mate,
+                        ...(parsed.mate || {})
+                    },
+                    subjects,
+                    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+                    deletedTasks: Array.isArray(parsed.deletedTasks) ? parsed.deletedTasks : []
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        let appState = loadState();
+        let tempSelectedSpecies = appState.mate.species || 'owl';
+        let selectedSubjectColor = COLOR_PRESETS[0].hex;
+        let currentTaskFilter = 'all';
+        let currentTutorialStep = 0;
+        let currentMainView = 'planner';
+        let activeGroupData = null;
+
+        function saveState(skipCloud = false) {
+            try {
+                appState.lastSavedDate = new Date().toDateString();
+                window.appState = appState;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (typeof updateLastSyncLabel === 'function') {
+                    updateLastSyncLabel();
+                }
+                if (!skipCloud && typeof window.pushStateToCloud === 'function') {
+                    window.pushStateToCloud();
+                }
+            } catch (e) {
+                console.error('데이터 저장 오류:', e);
+            }
+        }
+
+        function playSoundEffect(type = 'pop') {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                }).toDestination();
+                synth.volume.value = -12;
+
+                if (type === 'coin') {
+                    synth.triggerAttackRelease('B5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E6', '8n'), 70);
+                } else if (type === 'levelup') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 90);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '16n'), 180);
+                    setTimeout(() => synth.triggerAttackRelease('C6', '8n'), 270);
+                } else {
+                    synth.triggerAttackRelease('G5', '32n');
+                }
+            } catch (e) {}
+        }
+
+        let timerMode = 'stopwatch';
+        let timerRunning = false;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        const POMODORO_DURATION = 25 * 60;
+
+        function showToast(message, type = 'info', action = null) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                info: 'bg-slate-900 text-white dark:bg-slate-800 border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warn: 'bg-amber-500 text-slate-950 border-amber-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-bold animate-pop-in flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            toast.appendChild(textSpan);
+
+            if (action && typeof action.onClick === 'function') {
+                const actionBtn = document.createElement('button');
+                actionBtn.type = 'button';
+                actionBtn.textContent = action.label || '실행 취소';
+                actionBtn.className = 'px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold shrink-0 transition active:scale-95';
+                actionBtn.onclick = () => {
+                    action.onClick();
+                    toast.remove();
+                };
+                toast.appendChild(actionBtn);
+            }
+
+            container.appendChild(toast);
+
+            const duration = action ? 4500 : 2800;
+            setTimeout(() => {
+                if (!toast.parentNode) return;
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, duration);
+        }
+
+        function getTodayKey() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatDurationKorean(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            if (hrs > 0) return `${hrs}시간 ${mins}분`;
+            return `${mins}분`;
+        }
+
+        function formatClock(sec) {
+            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function getTodayTotalSeconds() {
+            const savedSecs = appState.subjects.reduce((acc, s) => acc + (s.todaySeconds || 0), 0);
+            return savedSecs + (timerRunning ? elapsedSeconds : 0);
+        }
+
+        function getMemberStableId() {
+            if (appState.userProfile?.isLoggedIn && appState.userProfile?.userId) {
+                return 'acc_' + appState.userProfile.userId;
+            }
+            let guestId = localStorage.getItem('study_mate_guest_member_id');
+            if (!guestId) {
+                guestId = 'guest_' + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem('study_mate_guest_member_id', guestId);
+            }
+            return guestId;
+        }
+
+        function switchMainView(viewName) {
+            currentMainView = viewName;
+            const plannerView = document.getElementById('view-planner');
+            const groupView = document.getElementById('view-group');
+            const navPlanner = document.getElementById('main-nav-planner');
+            const navGroup = document.getElementById('main-nav-group');
+
+            if (viewName === 'group') {
+                plannerView.classList.add('hidden');
+                groupView.classList.remove('hidden');
+                navGroup.className = 'px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1.5';
+                navPlanner.className = 'px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center gap-1.5';
+                if (typeof window.syncMyGroupPresence === 'function') {
+                    window.syncMyGroupPresence();
+                }
+                if (appState.activeGroupCode && typeof window.subscribeToStudyGroup === 'function') {
+                    window.subscribeToStudyGroup(appState.activeGroupCode);
+                }
+                renderGroupSection();
+            } else {
+                groupView.classList.add('hidden');
+                plannerView.classList.remove('hidden');
+                navPlanner.className = 'px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1.5';
+                navGroup.className = 'px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center gap-1.5';
+            }
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            if (appState.darkMode) {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        }
+
+        function toggleDarkMode() {
+            appState.darkMode = !appState.darkMode;
+            applyTheme();
+            saveState();
+        }
+
+        let isIntroCollapsed = false;
+        function toggleIntroBanner() {
+            const banner = document.getElementById('intro-guide-banner');
+            const btn = document.getElementById('toggle-intro-btn');
+            if (!banner || !btn) return;
+
+            isIntroCollapsed = !isIntroCollapsed;
+            const mainContent = banner.firstElementChild;
+            if (isIntroCollapsed) {
+                mainContent.classList.add('hidden');
+                banner.classList.remove('p-5', 'sm:p-7');
+                banner.classList.add('px-5', 'py-3');
+                banner.lastElementChild.classList.remove('mt-4', 'pt-3', 'border-t', 'border-white/15');
+                btn.textContent = '앱 소개 보기 ▼';
+            } else {
+                mainContent.classList.remove('hidden');
+                banner.classList.add('p-5', 'sm:p-7');
+                banner.classList.remove('px-5', 'py-3');
+                banner.lastElementChild.classList.add('mt-4', 'pt-3', 'border-t', 'border-white/15');
+                btn.textContent = '소개 접기 ▲';
+            }
+        }
+
+        function changePoints(delta, reason) {
+            appState.points = Math.max(0, appState.points + delta);
+            appState.pointHistory.unshift({
+                id: 'hist_' + Date.now() + Math.random().toString(36).slice(2, 5),
+                reason,
+                amount: delta,
+                date: new Date().toLocaleDateString('ko-KR')
+            });
+            if (appState.pointHistory.length > 40) {
+                appState.pointHistory.pop();
+            }
+            updatePointsDisplay();
+            saveState();
+        }
+
+        function gainMateExp(expAmount) {
+            appState.mate.exp += expAmount;
+            let needed = appState.mate.level * 100;
+            let leveledUp = false;
+
+            while (appState.mate.exp >= needed) {
+                appState.mate.exp -= needed;
+                appState.mate.level += 1;
+                needed = appState.mate.level * 100;
+                leveledUp = true;
+            }
+
+            if (leveledUp) {
+                playSoundEffect('levelup');
+                showToast(`🎊 축하합니다! [${appState.mate.name}] 메이트가 Lv.${appState.mate.level}로 성장했습니다!`, 'success');
+            }
+            updateMateWidget();
+            saveState();
+        }
+
+        function updatePointsDisplay() {
+            const headerPts = document.getElementById('header-points-display');
+            const modalPts = document.getElementById('reward-modal-points');
+            if (headerPts) headerPts.textContent = appState.points.toLocaleString();
+            if (modalPts) modalPts.textContent = appState.points.toLocaleString();
+        }
+
+        function renderAll() {
+            updatePointsDisplay();
+            renderSubjectSelectors();
+            updateMateWidget();
+            renderTasks();
+            renderStatistics();
+            updateAttendanceBadge();
+            updateAccountUI();
+            renderGroupSection();
+        }
+
+        function renderCurrentDate() {
+            const el = document.getElementById('header-current-date');
+            if (!el) return;
+            const now = new Date();
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            el.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
+        }
+
+        function updateMateWidget() {
+            const speciesInfo = CHARACTER_SPECIES[appState.mate.species] || CHARACTER_SPECIES.owl;
+            const lv = appState.mate.level || 1;
+            const neededExp = lv * 100;
+            const pct = Math.min(100, Math.round((appState.mate.exp / neededExp) * 100));
+
+            const rankNames = ['새싹', '성실', '우등', '마스터', '전설'];
+            const rankTitle = rankNames[Math.min(rankNames.length - 1, Math.floor((lv - 1) / 2))];
+
+            document.getElementById('mate-level-badge').textContent = `Lv.${lv} ${rankTitle}`;
+            document.getElementById('mate-display-name').textContent = appState.mate.name || speciesInfo.defaultName;
+            document.getElementById('mate-species-subtitle').textContent = speciesInfo.label;
+            document.getElementById('mate-avatar-emoji').textContent = speciesInfo.emoji;
+            document.getElementById('mate-exp-text').textContent = `${appState.mate.exp} / ${neededExp} EXP`;
+            document.getElementById('mate-exp-bar').style.width = `${pct}%`;
+
+            const hatItem = COSMETIC_ITEMS.find(i => i.id === appState.mate.equippedHat);
+            const accItem = COSMETIC_ITEMS.find(i => i.id === appState.mate.equippedAcc);
+            document.getElementById('mate-hat-slot').textContent = hatItem ? hatItem.emoji : '';
+            document.getElementById('mate-acc-slot').textContent = accItem ? accItem.emoji : '';
+
+            refreshMateSpeech();
+        }
+
+        function refreshMateSpeech() {
+            const speciesInfo = CHARACTER_SPECIES[appState.mate.species] || CHARACTER_SPECIES.owl;
+            const bubble = document.getElementById('mate-speech-bubble');
+            if (!bubble) return;
+
+            const currentSub = appState.subjects.find(s => s.id === appState.selectedSubjectId);
+            if (timerRunning && currentSub) {
+                bubble.textContent = `"지금 [${currentSub.name}] 초집중 모드! 방해하지 않을게 🔥"`;
+                return;
+            }
+            const quotes = speciesInfo.quotes;
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            bubble.textContent = `"${randomQuote}"`;
+        }
+
+        function petMate() {
+            playSoundEffect('pop');
+            const avatar = document.getElementById('mate-avatar-emoji');
+            if (avatar) {
+                avatar.classList.add('scale-110');
+                setTimeout(() => avatar.classList.remove('scale-110'), 200);
+            }
+            refreshMateSpeech();
+        }
+
+        function renderCharacterSpeciesGrid() {
+            const grid = document.getElementById('character-species-grid');
+            if (!grid) return;
+
+            grid.innerHTML = Object.values(CHARACTER_SPECIES).map(sp => {
+                const isSelected = tempSelectedSpecies === sp.id;
+                return `
+                    <button type="button" onclick="selectTempSpecies('${sp.id}')"
+                        class="p-3.5 rounded-2xl border-2 text-left transition ${isSelected
+                            ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50'
+                            : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300'}">
+                        <div class="text-3xl mb-1.5">${sp.emoji}</div>
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">${sp.label}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">${sp.desc}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectTempSpecies(speciesId) {
+            tempSelectedSpecies = speciesId;
+            const nameInput = document.getElementById('character-nickname-input');
+            if (nameInput && !appState.mate.initialized) {
+                nameInput.value = CHARACTER_SPECIES[speciesId].defaultName;
+            }
+            renderCharacterSpeciesGrid();
+        }
+
+        function openCharacterModal(allowClose = true) {
+            tempSelectedSpecies = appState.mate.species || 'owl';
+            const closeBtn = document.getElementById('character-modal-close-btn');
+            const titleEl = document.getElementById('character-modal-title');
+            const nameInput = document.getElementById('character-nickname-input');
+            const costNotice = document.getElementById('mate-change-cost-notice');
+            const submitBtn = document.getElementById('character-submit-btn');
+
+            if (allowClose && appState.mate.initialized) {
+                closeBtn.classList.remove('hidden');
+                titleEl.textContent = '공부 메이트 변경 및 이름 수정';
+                costNotice.classList.remove('hidden');
+                document.getElementById('mate-change-current-pts').textContent = appState.points.toLocaleString();
+                submitBtn.textContent = `${MATE_CHANGE_COST}P 소모하여 메이트 변경하기 ✨`;
+            } else {
+                closeBtn.classList.add('hidden');
+                titleEl.textContent = '함께 공부할 메이트를 선택하세요!';
+                costNotice.classList.add('hidden');
+                submitBtn.textContent = '이 메이트와 함께 공부 시작하기 ✨';
+            }
+
+            nameInput.value = appState.mate.name || CHARACTER_SPECIES[tempSelectedSpecies].defaultName;
+            renderCharacterSpeciesGrid();
+
+            const modal = document.getElementById('character-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCharacterModal() {
+            const modal = document.getElementById('character-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCharacterSelectSubmit(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('character-nickname-input');
+            const nickname = nameInput.value.trim() || CHARACTER_SPECIES[tempSelectedSpecies].defaultName;
+            const isChangingExisting = appState.mate.initialized;
+
+            if (isChangingExisting) {
+                const isSameSpecies = appState.mate.species === tempSelectedSpecies;
+                const isSameName = appState.mate.name === nickname;
+                if (isSameSpecies && isSameName) {
+                    closeCharacterModal();
+                    return;
+                }
+                if (appState.points < MATE_CHANGE_COST) {
+                    showToast(`메이트 변경에는 ${MATE_CHANGE_COST}P가 필요합니다! (보유: ${appState.points}P)`, 'warn');
+                    return;
+                }
+                changePoints(-MATE_CHANGE_COST, `[메이트 변경] ${nickname} (${CHARACTER_SPECIES[tempSelectedSpecies].label})`);
+            }
+
+            appState.mate.initialized = true;
+            appState.mate.species = tempSelectedSpecies;
+            appState.mate.name = nickname;
+
+            saveState();
+            closeCharacterModal();
+            updateMateWidget();
+            playSoundEffect('coin');
+
+            if (isChangingExisting) {
+                showToast(`✨ ${MATE_CHANGE_COST}P를 사용하여 [${nickname}] 메이트로 변경했습니다!`, 'success');
+            } else {
+                showToast(`🎉 [${nickname}] 메이트와 함께 공부를 시작합니다!`, 'success');
+            }
+        }
+
+        function openTutorialModal(stepIndex = 0) {
+            currentTutorialStep = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, stepIndex));
+            renderTutorialStep();
+            const modal = document.getElementById('tutorial-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeTutorialModal(markCompleted = true) {
+            const modal = document.getElementById('tutorial-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            if (markCompleted && !appState.tutorialCompleted) {
+                appState.tutorialCompleted = true;
+                saveState();
+            }
+        }
+
+        function renderTutorialStep() {
+            const step = TUTORIAL_STEPS[currentTutorialStep];
+            const total = TUTORIAL_STEPS.length;
+            const badge = document.getElementById('tutorial-step-badge');
+            const content = document.getElementById('tutorial-step-content');
+            const dots = document.getElementById('tutorial-dots');
+            const prevBtn = document.getElementById('tutorial-prev-btn');
+            const nextBtn = document.getElementById('tutorial-next-btn');
+
+            if (!step || !content) return;
+            if (badge) badge.textContent = `STEP ${currentTutorialStep + 1} / ${total}`;
+
+            content.innerHTML = `
+                <div class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-gradient-to-br from-indigo-50 to-violet-100 dark:from-indigo-950/80 dark:to-violet-950/60 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center text-4xl shadow-sm">
+                    ${step.emoji}
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mb-2">${escapeHtml(step.title)}</h3>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                    ${escapeHtml(step.desc)}
+                </p>
+                <div class="p-3 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50 text-xs font-semibold text-amber-800 dark:text-amber-200 text-left">
+                    ${escapeHtml(step.tip)}
+                </div>
+            `;
+
+            if (dots) {
+                dots.innerHTML = TUTORIAL_STEPS.map((_, idx) => `
+                    <button type="button" onclick="openTutorialModal(${idx})" aria-label="${idx + 1}단계로 이동"
+                        class="h-2 rounded-full transition-all ${idx === currentTutorialStep
+                            ? 'w-6 bg-indigo-600 dark:bg-indigo-400'
+                            : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'}"></button>
+                `).join('');
+            }
+
+            if (prevBtn) {
+                prevBtn.disabled = currentTutorialStep === 0;
+                prevBtn.className = currentTutorialStep === 0
+                    ? 'px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 text-xs sm:text-sm font-bold cursor-not-allowed'
+                    : 'px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold transition';
+            }
+
+            if (nextBtn) {
+                nextBtn.textContent = currentTutorialStep === total - 1 ? '튜토리얼 완료 & 시작하기 ✨' : '다음 단계 →';
+            }
+        }
+
+        function prevTutorialStep() {
+            if (currentTutorialStep > 0) {
+                currentTutorialStep -= 1;
+                playSoundEffect('pop');
+                renderTutorialStep();
+            }
+        }
+
+        function nextTutorialStep() {
+            if (currentTutorialStep < TUTORIAL_STEPS.length - 1) {
+                currentTutorialStep += 1;
+                playSoundEffect('pop');
+                renderTutorialStep();
+            } else {
+                playSoundEffect('coin');
+                closeTutorialModal(true);
+                showToast('🎓 튜토리얼을 완료했습니다! 즐거운 공부 되세요!', 'success');
+            }
+        }
+
+        function setTimerMode(mode) {
+            if (timerRunning) {
+                showToast('타이머가 실행 중일 때는 모드를 변경할 수 없습니다.', 'warn');
+                return;
+            }
+            timerMode = mode;
+            elapsedSeconds = 0;
+
+            const swBtn = document.getElementById('mode-stopwatch-btn');
+            const pmBtn = document.getElementById('mode-pomodoro-btn');
+            if (mode === 'stopwatch') {
+                swBtn.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition';
+                pmBtn.className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 transition';
+            } else {
+                pmBtn.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition';
+                swBtn.className = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 transition';
+            }
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timer-display');
+            const badge = document.getElementById('timer-status-badge');
+            const startIcon = document.getElementById('timer-start-icon');
+            const startText = document.getElementById('timer-start-text');
+
+            if (timerMode === 'stopwatch') {
+                display.textContent = formatClock(elapsedSeconds);
+            } else {
+                const remaining = Math.max(0, POMODORO_DURATION - elapsedSeconds);
+                display.textContent = formatClock(remaining);
+            }
+
+            if (timerRunning) {
+                badge.textContent = '🔥 집중 측정 중';
+                badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 mb-2';
+                startIcon.textContent = '⏸️';
+                startText.textContent = '일시정지';
+            } else {
+                badge.textContent = elapsedSeconds > 0 ? '일시정지됨' : '대기 중';
+                badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 mb-2';
+                startIcon.textContent = '▶️';
+                startText.textContent = elapsedSeconds > 0 ? '계속 집중' : '집중 시작';
+            }
+        }
+
+        function toggleTimer() {
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                updateTimerDisplay();
+                refreshMateSpeech();
+                if (typeof window.syncMyGroupPresence === 'function') window.syncMyGroupPresence();
+            } else {
+                timerRunning = true;
+                updateTimerDisplay();
+                refreshMateSpeech();
+                if (typeof window.syncMyGroupPresence === 'function') window.syncMyGroupPresence();
+                timerInterval = setInterval(() => {
+                    elapsedSeconds += 1;
+                    updateTimerDisplay();
+                    if (currentMainView === 'group') {
+                        renderGroupSection();
+                    }
+
+                    if (timerMode === 'pomodoro' && elapsedSeconds >= POMODORO_DURATION) {
+                        recordAndResetTimer(true);
+                    }
+                }, 1000);
+            }
+        }
+
+        function recordAndResetTimer(isPomodoroComplete = false) {
+            if (elapsedSeconds < 60 && !isPomodoroComplete) {
+                showToast('최소 1분 이상 집중해야 기록 및 보상이 지급됩니다!', 'warn');
+                return;
+            }
+
+            clearInterval(timerInterval);
+            timerRunning = false;
+
+            const recordedSecs = elapsedSeconds;
+            const recordedMins = Math.max(1, Math.floor(recordedSecs / 60));
+            const sub = appState.subjects.find(s => s.id === appState.selectedSubjectId) || appState.subjects[0];
+
+            if (sub) {
+                sub.todaySeconds = (sub.todaySeconds || 0) + recordedSecs;
+            }
+
+            const earnedPoints = recordedMins * 2 + (isPomodoroComplete ? 20 : 0);
+            const earnedExp = recordedMins * 5;
+
+            changePoints(earnedPoints, `[집중 기록] ${sub ? sub.name : '공부'} ${recordedMins}분`);
+            gainMateExp(earnedExp);
+
+            elapsedSeconds = 0;
+            updateTimerDisplay();
+            renderStatistics();
+            refreshMateSpeech();
+            playSoundEffect('coin');
+            if (typeof window.syncMyGroupPresence === 'function') window.syncMyGroupPresence();
+
+            showToast(`⏱️ ${recordedMins}분 집중 기록 완료! (+${earnedPoints}P, +${earnedExp} EXP)`, 'success');
+        }
+
+        function resetTimerOnly() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            elapsedSeconds = 0;
+            updateTimerDisplay();
+            refreshMateSpeech();
+            if (typeof window.syncMyGroupPresence === 'function') window.syncMyGroupPresence();
+        }
+
+        function renderColorPresets() {
+            const container = document.getElementById('subject-color-presets');
+            if (!container) return;
+            container.innerHTML = COLOR_PRESETS.map(c => {
+                const active = selectedSubjectColor === c.hex;
+                return `
+                    <button type="button" onclick="selectPresetColor('${c.hex}')" title="${c.name}"
+                        class="w-7 h-7 rounded-full transition ${active ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}"
+                        style="background-color: ${c.hex};"></button>
+                `;
+            }).join('');
+        }
+
+        function selectPresetColor(hex) {
+            selectedSubjectColor = hex;
+            renderColorPresets();
+        }
+
+        function renderSubjectSelectors() {
+            const timerSelect = document.getElementById('timer-subject-select');
+            const taskSelect = document.getElementById('task-subject-select');
+
+            if (!appState.subjects.some(s => s.id === appState.selectedSubjectId) && appState.subjects.length > 0) {
+                appState.selectedSubjectId = appState.subjects[0].id;
+            }
+
+            const optionsHtml = appState.subjects.map(sub =>
+                `<option value="${sub.id}" ${sub.id === appState.selectedSubjectId ? 'selected' : ''}>● ${escapeHtml(sub.name)}</option>`
+            ).join('');
+
+            if (timerSelect) timerSelect.innerHTML = optionsHtml;
+            if (taskSelect) taskSelect.innerHTML = optionsHtml;
+        }
+
+        function openSubjectModal() {
+            renderManageSubjectList();
+            const modal = document.getElementById('subject-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSubjectModal() {
+            const modal = document.getElementById('subject-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderManageSubjectList() {
+            const list = document.getElementById('manage-subject-list');
+            if (!list) return;
+
+            list.innerHTML = appState.subjects.map(sub => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-3.5 rounded-full" style="background-color: ${sub.color}"></span>
+                        <span class="text-sm font-bold">${escapeHtml(sub.name)}</span>
+                        <span class="text-xs text-slate-400">(${formatDurationKorean(sub.todaySeconds || 0)})</span>
+                    </div>
+                    ${appState.subjects.length > 1 ? `
+                        <button type="button" onclick="deleteSubject('${sub.id}')" class="text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 px-2.5 py-1 rounded-lg transition">
+                            삭제
+                        </button>
+                    ` : '<span class="text-[11px] text-slate-400">기본</span>'}
+                </div>
+            `).join('');
+        }
+
+        function handleAddSubject(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-subject-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            if (appState.subjects.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                showToast(`이미 [${name}] 과목이 등록되어 있습니다.`, 'warn');
+                return;
+            }
+
+            const newSub = {
+                id: 'sub_' + Date.now(),
+                name,
+                color: selectedSubjectColor,
+                todaySeconds: 0
+            };
+            appState.subjects.push(newSub);
+            appState.selectedSubjectId = newSub.id;
+            input.value = '';
+
+            saveState();
+            renderSubjectSelectors();
+            renderManageSubjectList();
+            renderStatistics();
+            playSoundEffect('pop');
+            showToast(`🎨 [${name}] 과목이 추가되었습니다.`, 'success');
+        }
+
+        function deleteSubject(subId) {
+            if (appState.subjects.length <= 1) {
+                showToast('최소 1개의 과목은 유지해야 합니다.', 'warn');
+                return;
+            }
+            const targetSub = appState.subjects.find(s => s.id === subId);
+            appState.subjects = appState.subjects.filter(s => s.id !== subId);
+
+            const fallbackSubId = appState.subjects[0].id;
+            if (appState.selectedSubjectId === subId) {
+                appState.selectedSubjectId = fallbackSubId;
+            }
+
+            appState.tasks = appState.tasks.map(t =>
+                t.subjectId === subId ? { ...t, subjectId: fallbackSubId } : t
+            );
+            appState.deletedTasks = appState.deletedTasks.map(t =>
+                t.subjectId === subId ? { ...t, subjectId: fallbackSubId } : t
+            );
+
+            saveState();
+            renderSubjectSelectors();
+            renderManageSubjectList();
+            renderStatistics();
+            renderTasks();
+            showToast(`[${targetSub ? targetSub.name : '과목'}]이 삭제되었습니다.`);
+        }
+
+        function updateTaskRewardPreview() {
+            const diff = document.getElementById('task-difficulty-select')?.value || 'normal';
+            const reward = DIFFICULTY_REWARDS[diff] || DIFFICULTY_REWARDS.normal;
+            const preview = document.getElementById('task-reward-preview');
+            if (preview) {
+                preview.textContent = `완료 보상: 🪙 +${reward.points}P · ✨ +${reward.exp} EXP`;
+            }
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const titleInput = document.getElementById('task-title-input');
+            const subjectId = document.getElementById('task-subject-select').value;
+            const difficulty = document.getElementById('task-difficulty-select').value;
+
+            const title = titleInput.value.trim();
+            if (!title) return;
+
+            appState.tasks.unshift({
+                id: 'task_' + Date.now(),
+                subjectId,
+                title,
+                difficulty,
+                completed: false,
+                rewardClaimed: false
+            });
+
+            titleInput.value = '';
+            saveState();
+            renderTasks();
+            playSoundEffect('pop');
+        }
+
+        function toggleTaskComplete(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            task.completed = !task.completed;
+            const reward = DIFFICULTY_REWARDS[task.difficulty] || DIFFICULTY_REWARDS.normal;
+
+            if (task.completed) {
+                if (!task.rewardClaimed) {
+                    task.rewardClaimed = true;
+                    changePoints(reward.points, `[계획 완료] ${task.title}`);
+                    gainMateExp(reward.exp);
+                    playSoundEffect('coin');
+                    showToast(`✅ 계획 완료! +${reward.points}P, +${reward.exp} EXP 획득!`, 'success');
+                } else {
+                    playSoundEffect('pop');
+                    showToast('✅ 학습 계획을 다시 완료 상태로 표시했습니다.');
+                }
+            } else {
+                if (task.rewardClaimed) {
+                    task.rewardClaimed = false;
+                    changePoints(-reward.points, `[계획 완료 취소] ${task.title}`);
+                }
+            }
+
+            saveState();
+            renderTasks();
+        }
+
+        function deleteTask(taskId) {
+            const taskIndex = appState.tasks.findIndex(t => t.id === taskId);
+            if (taskIndex === -1) return;
+
+            const [removedTask] = appState.tasks.splice(taskIndex, 1);
+            const deletedEntry = {
+                ...removedTask,
+                deletedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+            };
+            appState.deletedTasks.unshift(deletedEntry);
+
+            if (appState.deletedTasks.length > 30) {
+                appState.deletedTasks.pop();
+            }
+
+            saveState();
+            renderTasks();
+            playSoundEffect('pop');
+
+            showToast(`🗑️ '${removedTask.title}' 계획을 삭제했습니다.`, 'info', {
+                label: '↩️ 실행 취소',
+                onClick: () => restoreDeletedTask(deletedEntry.id)
+            });
+        }
+
+        function restoreDeletedTask(taskId) {
+            const idx = appState.deletedTasks.findIndex(t => t.id === taskId);
+            if (idx === -1) {
+                showToast('이미 복구되었거나 존재하지 않는 항목입니다.', 'warn');
+                return;
+            }
+
+            const [restored] = appState.deletedTasks.splice(idx, 1);
+            delete restored.deletedAt;
+
+            if (!appState.subjects.some(s => s.id === restored.subjectId) && appState.subjects.length > 0) {
+                restored.subjectId = appState.subjects[0].id;
+            }
+
+            appState.tasks.unshift(restored);
+            saveState();
+            renderTasks();
+            renderTrashList();
+            playSoundEffect('coin');
+            showToast(`♻️ '${restored.title}' 학습 계획을 복구했습니다!`, 'success');
+        }
+
+        function restoreAllDeletedTasks() {
+            if (appState.deletedTasks.length === 0) {
+                showToast('복구할 삭제된 계획이 없습니다.');
+                return;
+            }
+            const count = appState.deletedTasks.length;
+            const fallbackSubId = appState.subjects[0]?.id;
+
+            const restoredList = appState.deletedTasks.map(item => {
+                const copy = { ...item };
+                delete copy.deletedAt;
+                if (!appState.subjects.some(s => s.id === copy.subjectId) && fallbackSubId) {
+                    copy.subjectId = fallbackSubId;
+                }
+                return copy;
+            });
+
+            appState.tasks = [...restoredList, ...appState.tasks];
+            appState.deletedTasks = [];
+
+            saveState();
+            renderTasks();
+            renderTrashList();
+            closeTrashModal();
+            playSoundEffect('coin');
+            showToast(`♻️ 삭제된 학습 계획 ${count}개를 모두 복구했습니다!`, 'success');
+        }
+
+        function permanentlyDeleteTask(taskId) {
+            appState.deletedTasks = appState.deletedTasks.filter(t => t.id !== taskId);
+            saveState();
+            renderTasks();
+            renderTrashList();
+            showToast('항목이 영구 삭제되었습니다.');
+        }
+
+        function emptyTrashTasks() {
+            if (appState.deletedTasks.length === 0) return;
+            appState.deletedTasks = [];
+            saveState();
+            renderTasks();
+            renderTrashList();
+            showToast('휴지통을 모두 비웠습니다.');
+        }
+
+        function openTrashModal() {
+            renderTrashList();
+            const modal = document.getElementById('trash-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTrashModal() {
+            const modal = document.getElementById('trash-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderTrashList() {
+            const container = document.getElementById('trash-list-container');
+            const countLabel = document.getElementById('trash-modal-count');
+            const restoreAllBtn = document.getElementById('restore-all-btn');
+            const emptyTrashBtn = document.getElementById('empty-trash-btn');
+            if (!container) return;
+
+            const count = appState.deletedTasks.length;
+            if (countLabel) countLabel.textContent = `${count}개`;
+            if (restoreAllBtn) restoreAllBtn.disabled = count === 0;
+            if (emptyTrashBtn) emptyTrashBtn.disabled = count === 0;
+
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-400 text-xs sm:text-sm">
+                        삭제된 학습 계획이 없습니다. 깨끗해요! ✨
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = appState.deletedTasks.map(task => {
+                const sub = appState.subjects.find(s => s.id === task.subjectId) || { name: '기타', color: '#64748b' };
+                const reward = DIFFICULTY_REWARDS[task.difficulty] || DIFFICULTY_REWARDS.normal;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white" style="background-color: ${sub.color}">
+                                    ${escapeHtml(sub.name)}
+                                </span>
+                                <span class="text-[11px] font-bold text-slate-400">
+                                    ${task.completed ? '완료됨' : '미완료'} · +${reward.points}P
+                                </span>
+                                ${task.deletedAt ? `<span class="text-[10px] text-slate-400">(${escapeHtml(task.deletedAt)} 삭제)</span>` : ''}
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                                ${escapeHtml(task.title)}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="restoreDeletedTask('${task.id}')"
+                                class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition active:scale-95">
+                                복구
+                            </button>
+                            <button type="button" onclick="permanentlyDeleteTask('${task.id}')" title="영구 삭제"
+                                class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setTaskFilter(filter) {
+            currentTaskFilter = filter;
+            ['all', 'active', 'completed'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}-btn`);
+                if (!btn) return;
+                if (f === filter) {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+                }
+            });
+            renderTasks();
+        }
+
+        function clearCompletedTasks() {
+            const completedItems = appState.tasks.filter(t => t.completed);
+            if (completedItems.length === 0) {
+                showToast('정리할 완료 항목이 없습니다.');
+                return;
+            }
+            const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            const movedItems = completedItems.map(item => ({ ...item, deletedAt: nowTime }));
+
+            appState.deletedTasks = [...movedItems, ...appState.deletedTasks].slice(0, 30);
+            appState.tasks = appState.tasks.filter(t => !t.completed);
+
+            saveState();
+            renderTasks();
+            showToast(`완료된 계획 ${movedItems.length}개를 휴지통으로 이동했습니다.`, 'info', {
+                label: '↩️ 전체 복구',
+                onClick: () => restoreAllDeletedTasks()
+            });
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('task-list-container');
+            const badge = document.getElementById('task-completion-badge');
+            const trashBadge = document.getElementById('trash-count-badge');
+            if (!container) return;
+
+            const total = appState.tasks.length;
+            const completedCount = appState.tasks.filter(t => t.completed).length;
+            if (badge) badge.textContent = `${completedCount} / ${total} 완료`;
+
+            const trashCount = appState.deletedTasks.length;
+            if (trashBadge) {
+                trashBadge.textContent = trashCount;
+                if (trashCount > 0) trashBadge.classList.remove('hidden');
+                else trashBadge.classList.add('hidden');
+            }
+
+            const filtered = appState.tasks.filter(t => {
+                if (currentTaskFilter === 'active') return !t.completed;
+                if (currentTaskFilter === 'completed') return t.completed;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="py-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-400 text-xs sm:text-sm">
+                        표시할 학습 계획이 없습니다. 위에서 새로운 목표를 추가해보세요! ✨
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(task => {
+                const sub = appState.subjects.find(s => s.id === task.subjectId) || { name: '기타', color: '#64748b' };
+                const reward = DIFFICULTY_REWARDS[task.difficulty] || DIFFICULTY_REWARDS.normal;
+
+                return `
+                    <div class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition ${task.completed
+                        ? 'bg-slate-50/70 dark:bg-slate-900/50 border-slate-200/50 dark:border-slate-800/60 opacity-70'
+                        : 'bg-white dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700'}">
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            <button type="button" onclick="toggleTaskComplete('${task.id}')" aria-label="완료 체크"
+                                class="mt-0.5 w-5 h-5 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${task.completed
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'}">
+                                ${task.completed ? '✓' : ''}
+                            </button>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white" style="background-color: ${sub.color}">
+                                        ${escapeHtml(sub.name)}
+                                    </span>
+                                    <span class="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                        +${reward.points}P
+                                    </span>
+                                </div>
+                                <p class="text-xs sm:text-sm font-bold break-words ${task.completed ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">
+                                    ${escapeHtml(task.title)}
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="deleteTask('${task.id}')" title="삭제"
+                            class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition shrink-0">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderStatistics() {
+            const totalSecs = appState.subjects.reduce((acc, s) => acc + (s.todaySeconds || 0), 0);
+            const goalSecs = Math.max(60, (appState.dailyGoalMinutes || 240) * 60);
+            const pct = Math.min(100, Math.round((totalSecs / goalSecs) * 100));
+
+            document.getElementById('today-total-study-text').textContent = formatDurationKorean(totalSecs);
+            document.getElementById('goal-percentage-text').textContent = `${pct}%`;
+            document.getElementById('daily-goal-target-text').textContent = `목표 ${formatDurationKorean(goalSecs)}`;
+            document.getElementById('daily-goal-progress-bar').style.width = `${pct}%`;
+
+            const list = document.getElementById('subject-stats-list');
+            if (!list) return;
+
+            list.innerHTML = appState.subjects.map(sub => {
+                const secs = sub.todaySeconds || 0;
+                const subPct = totalSecs > 0 ? Math.round((secs / totalSecs) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-bold mb-1">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${sub.color}"></span>
+                                ${escapeHtml(sub.name)}
+                            </span>
+                            <span class="text-slate-600 dark:text-slate-300">${formatDurationKorean(secs)} (${subPct}%)</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300" style="width: ${subPct}%; background-color: ${sub.color}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openGoalModal() {
+            const hrs = Math.floor(appState.dailyGoalMinutes / 60);
+            const mins = appState.dailyGoalMinutes % 60;
+            document.getElementById('goal-hours-input').value = hrs;
+            document.getElementById('goal-mins-input').value = mins;
+
+            const modal = document.getElementById('goal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGoalModal() {
+            const modal = document.getElementById('goal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveDailyGoal() {
+            const h = parseInt(document.getElementById('goal-hours-input').value, 10) || 0;
+            const m = parseInt(document.getElementById('goal-mins-input').value, 10) || 0;
+            appState.dailyGoalMinutes = Math.max(10, h * 60 + m);
+            saveState();
+            renderStatistics();
+            closeGoalModal();
+            showToast('일일 목표 공부 시간이 업데이트되었습니다.');
+        }
+
+        function updateAttendanceBadge() {
+            const badge = document.getElementById('attendance-streak-badge');
+            const dot = document.getElementById('attendance-dot');
+            const checkedToday = appState.attendance.lastCheckDate === getTodayKey();
+
+            if (badge) badge.textContent = `${appState.attendance.streak || 0}일`;
+            if (dot) {
+                if (checkedToday) dot.classList.add('hidden');
+                else dot.classList.remove('hidden');
+            }
+        }
+
+        function openAttendanceModal() {
+            const checkedToday = appState.attendance.lastCheckDate === getTodayKey();
+            document.getElementById('modal-streak-days').textContent = `${appState.attendance.streak || 0}일째`;
+            document.getElementById('modal-total-days').textContent = `총 ${appState.attendance.totalDays || 0}일`;
+
+            const btn = document.getElementById('claim-attendance-btn');
+            if (checkedToday) {
+                btn.disabled = true;
+                btn.textContent = '오늘 출석 완료! 내일 또 만나요 ✅';
+                btn.className = 'w-full py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-500 font-extrabold text-sm cursor-not-allowed';
+            } else {
+                btn.disabled = false;
+                btn.textContent = '출석 도장 찍고 +50P 받기 🎉';
+                btn.className = 'w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-500/20 transition';
+            }
+
+            const modal = document.getElementById('attendance-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAttendanceModal() {
+            const modal = document.getElementById('attendance-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function claimDailyAttendance() {
+            const today = getTodayKey();
+            if (appState.attendance.lastCheckDate === today) return;
+
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+            if (appState.attendance.lastCheckDate === yKey) {
+                appState.attendance.streak += 1;
+            } else {
+                appState.attendance.streak = 1;
+            }
+            appState.attendance.totalDays += 1;
+            appState.attendance.lastCheckDate = today;
+
+            const bonus = 50 + Math.min(50, appState.attendance.streak * 5);
+            changePoints(bonus, `[일일 출석] ${appState.attendance.streak}일 연속 출석 보너스`);
+            gainMateExp(25);
+
+            updateAttendanceBadge();
+            openAttendanceModal();
+            playSoundEffect('coin');
+            showToast(`📅 출석 완료! 연속 ${appState.attendance.streak}일 보너스 +${bonus}P 지급!`, 'success');
+        }
+
+        function openRewardModal(defaultTab = 'growth') {
+            updatePointsDisplay();
+            renderGrowthTab();
+            renderCosmeticShop();
+            renderRewardHistory();
+            switchRewardTab(defaultTab);
+            const modal = document.getElementById('reward-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRewardModal() {
+            const modal = document.getElementById('reward-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchRewardTab(tab) {
+            ['growth', 'shop', 'history'].forEach(t => {
+                const btn = document.getElementById(`reward-tab-${t}`);
+                const panel = document.getElementById(`reward-panel-${t}`);
+                if (!btn || !panel) return;
+                if (t === tab) {
+                    btn.className = 'py-2 rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white transition';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2 rounded-xl text-slate-500 transition';
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function renderGrowthTab() {
+            const container = document.getElementById('growth-tab-content');
+            if (!container) return;
+            const sp = CHARACTER_SPECIES[appState.mate.species] || CHARACTER_SPECIES.owl;
+            const lv = appState.mate.level || 1;
+            const needed = lv * 100;
+
+            container.innerHTML = `
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="text-5xl p-3 rounded-2xl bg-white dark:bg-slate-900 shadow-sm">${sp.emoji}</div>
+                    <div>
+                        <div class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">LEVEL ${lv}</div>
+                        <div class="text-base font-extrabold">${escapeHtml(appState.mate.name)} (${sp.label})</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">다음 레벨까지 ${needed - appState.mate.exp} EXP 남음</div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                    <p>💡 <strong>메이트 성장 가이드</strong></p>
+                    <p>• 집중 타이머 1분 기록 시: <strong>+2P</strong> & <strong>+5 EXP</strong></p>
+                    <p>• 오늘의 할 일 완료 시: <strong>+15~50P</strong> & <strong>+10~35 EXP</strong></p>
+                    <p>• 매일 출석체크 완료 시: <strong>+55~100P</strong> & <strong>+25 EXP</strong></p>
+                </div>
+            `;
+        }
+
+        function renderCosmeticShop() {
+            const grid = document.getElementById('cosmetic-shop-grid');
+            if (!grid) return;
+
+            grid.innerHTML = COSMETIC_ITEMS.map(item => {
+                const owned = appState.mate.ownedItems.includes(item.id);
+                const equipped = appState.mate.equippedHat === item.id || appState.mate.equippedAcc === item.id;
+
+                let btnHtml = '';
+                if (!owned) {
+                    btnHtml = `<button type="button" onclick="buyCosmeticItem('${item.id}')" class="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">🪙 ${item.cost}P 구매</button>`;
+                } else if (equipped) {
+                    btnHtml = `<button type="button" onclick="toggleEquipCosmetic('${item.id}')" class="w-full py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold transition">장착 중 (해제)</button>`;
+                } else {
+                    btnHtml = `<button type="button" onclick="toggleEquipCosmetic('${item.id}')" class="w-full py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition">장착하기</button>`;
+                }
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex flex-col justify-between">
+                        <div>
+                            <div class="text-3xl mb-1.5">${item.emoji}</div>
+                            <div class="text-xs font-extrabold">${item.name}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">${item.desc}</div>
+                        </div>
+                        ${btnHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buyCosmeticItem(itemId) {
+            const item = COSMETIC_ITEMS.find(i => i.id === itemId);
+            if (!item || appState.mate.ownedItems.includes(itemId)) return;
+
+            if (appState.points < item.cost) {
+                showToast(`포인트가 부족합니다! (${item.cost}P 필요)`, 'warn');
+                return;
+            }
+
+            appState.mate.ownedItems.push(itemId);
+            if (item.slot === 'hat') appState.mate.equippedHat = itemId;
+            if (item.slot === 'acc') appState.mate.equippedAcc = itemId;
+
+            changePoints(-item.cost, `[상점 구매] ${item.name}`);
+            updatePointsDisplay();
+            renderCosmeticShop();
+            updateMateWidget();
+            playSoundEffect('coin');
+            showToast(`🛍️ [${item.name}] 구매 및 장착 완료!`, 'success');
+        }
+
+        function toggleEquipCosmetic(itemId) {
+            const item = COSMETIC_ITEMS.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (item.slot === 'hat') {
+                appState.mate.equippedHat = appState.mate.equippedHat === itemId ? '' : itemId;
+            } else {
+                appState.mate.equippedAcc = appState.mate.equippedAcc === itemId ? '' : itemId;
+            }
+            saveState();
+            renderCosmeticShop();
+            updateMateWidget();
+            playSoundEffect('pop');
+        }
+
+        function renderRewardHistory() {
+            const list = document.getElementById('reward-history-list');
+            if (!list) return;
+
+            if (appState.pointHistory.length === 0) {
+                list.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">포인트 내역이 없습니다.</p>`;
+                return;
+            }
+
+            list.innerHTML = appState.pointHistory.map(h => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs">
+                    <div>
+                        <div class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(h.reason)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(h.date)}</div>
+                    </div>
+                    <div class="font-extrabold ${h.amount >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">
+                        ${h.amount >= 0 ? '+' : ''}${h.amount}P
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * 계정 및 동기화 UI 관리
+         */
+        let currentAuthMode = 'login';
+
+        function switchAuthTab(mode) {
+            currentAuthMode = mode;
+
+            const loginTab = document.getElementById('auth-tab-login');
+            const signupTab = document.getElementById('auth-tab-signup');
+            const nickField = document.getElementById('auth-nickname-field');
+            const pwConfirmField = document.getElementById('auth-password-confirm-field');
+            const pwConfirmInput = document.getElementById('auth-password-confirm-input');
+            const pwLabel = document.getElementById('auth-password-label');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const errEl = document.getElementById('auth-error-msg');
+
+            if (errEl) errEl.classList.add('hidden');
+
+            if (mode === 'login') {
+                loginTab.className = 'py-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition';
+                signupTab.className = 'py-2 rounded-xl text-slate-500 transition';
+                nickField.classList.add('hidden');
+                if (pwConfirmField) pwConfirmField.classList.add('hidden');
+                if (pwConfirmInput) {
+                    pwConfirmInput.required = false;
+                    pwConfirmInput.value = '';
+                }
+                pwLabel.textContent = '비밀번호 (4자 이상)';
+                submitBtn.textContent = '로그인하기 🔓';
+            } else {
+                signupTab.className = 'py-2 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition';
+                loginTab.className = 'py-2 rounded-xl text-slate-500 transition';
+                nickField.classList.remove('hidden');
+                if (pwConfirmField) pwConfirmField.classList.remove('hidden');
+                if (pwConfirmInput) pwConfirmInput.required = true;
+                pwLabel.textContent = '새 비밀번호 설정 (4자 이상)';
+                submitBtn.textContent = '아이디로 가입하기 ✨';
+            }
+        }
+
+        function updateAccountUI() {
+            const label = document.getElementById('account-status-label');
+            const icon = document.getElementById('account-status-icon');
+            const modalStatus = document.getElementById('account-modal-status');
+            const guestView = document.getElementById('auth-guest-view');
+            const loggedInView = document.getElementById('auth-logged-in-view');
+            const isLoggedIn = Boolean(appState.userProfile?.isLoggedIn && appState.userProfile?.userId);
+            const nickname = appState.userProfile?.nickname || '게스트';
+            const userId = appState.userProfile?.userId || '';
+
+            if (label) label.textContent = isLoggedIn ? nickname : '로그인';
+            if (icon) icon.textContent = isLoggedIn ? '☁️' : '🔐';
+
+            if (modalStatus) {
+                modalStatus.textContent = isLoggedIn
+                    ? `${nickname} (@${userId}) 연동됨`
+                    : '게스트 (로그인 시 계정별 데이터 분리 저장)';
+            }
+
+            if (guestView && loggedInView) {
+                if (isLoggedIn) {
+                    guestView.classList.add('hidden');
+                    loggedInView.classList.remove('hidden');
+                    document.getElementById('logged-in-nickname-display').textContent = nickname;
+                    document.getElementById('logged-in-id-display').textContent = `@${userId}`;
+                } else {
+                    guestView.classList.remove('hidden');
+                    loggedInView.classList.add('hidden');
+                }
+            }
+        }
+
+        function updateLastSyncLabel(customText = null) {
+            const syncLabel = document.getElementById('last-sync-label');
+            if (!syncLabel) return;
+            if (customText) {
+                syncLabel.textContent = customText;
+                return;
+            }
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            syncLabel.textContent = appState.userProfile?.isLoggedIn
+                ? `계정 동기화 완료 (${timeStr})`
+                : `브라우저 저장됨 (${timeStr})`;
+        }
+
+        function openAccountModal() {
+            const errEl = document.getElementById('auth-error-msg');
+            if (errEl) errEl.classList.add('hidden');
+            updateAccountUI();
+            updateLastSyncLabel();
+            const modal = document.getElementById('account-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('account-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // file:// 로컬 환경과 https:// GitHub Pages 환경 모두에서 동작하는 안전 해시 함수
+        async function hashPassword(rawPassword) {
+            const salted = 'study_mate_salt_' + rawPassword;
+            try {
+                if (window.crypto && window.crypto.subtle && window.isSecureContext) {
+                    const encoder = new TextEncoder();
+                    const data = encoder.encode(salted);
+                    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                    const hashArray = Array.from(new Uint8Array(hashBuffer));
+                    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            // 로컬 파일(file://) 환경 폴백 해시
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0; i < salted.length; i++) {
+                const ch = salted.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+        }
+
+        window.handleAccountLoginSubmit = async function (e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('auth-username-input');
+            const nicknameInput = document.getElementById('account-nickname-input');
+            const passwordInput = document.getElementById('auth-password-input');
+            const passwordConfirmInput = document.getElementById('auth-password-confirm-input');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const errEl = document.getElementById('auth-error-msg');
+
+            const rawId = usernameInput.value.trim().toLowerCase();
+            const password = passwordInput.value;
+            const passwordConfirm = passwordConfirmInput ? passwordConfirmInput.value : '';
+            const nickname = nicknameInput.value.trim() || rawId;
+
+            if (!/^[a-z0-9_.-]{3,20}$/.test(rawId)) {
+                errEl.textContent = '아이디는 영문 소문자, 숫자, 밑줄(_) 조합 3~20자로 입력해 주세요.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            if (currentAuthMode === 'signup' && password !== passwordConfirm) {
+                errEl.textContent = '비밀번호가 일치하지 않습니다. 똑같이 다시 입력해 주세요.';
+                errEl.classList.remove('hidden');
+                if (passwordConfirmInput) passwordConfirmInput.focus();
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            submitBtn.disabled = true;
+            const prevBtnText = submitBtn.textContent;
+            submitBtn.textContent = '처리 및 동기화 중... ⏳';
+
+            try {
+                const pwHash = await hashPassword(password);
+                await window.cloudAuthenticate(currentAuthMode, rawId, pwHash, nickname);
+                passwordInput.value = '';
+                if (passwordConfirmInput) passwordConfirmInput.value = '';
+                closeAccountModal();
+            } catch (err) {
+                errEl.textContent = err.message || '계정 처리 중 오류가 발생했습니다.';
+                errEl.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = prevBtnText;
+            }
+        };
+
+        function manualCloudSync() {
+            if (typeof window.pushStateToCloud === 'function') {
+                window.pushStateToCloud(true);
+            }
+        }
+
+        function logoutAccount() {
+            if (typeof window.detachCloudListener === 'function') {
+                window.detachCloudListener();
+            }
+            if (typeof resetTimerOnly === 'function') {
+                resetTimerOnly();
+            }
+            const preservedDarkMode = appState.darkMode;
+            appState = JSON.parse(JSON.stringify(defaultState));
+            appState.darkMode = preservedDarkMode;
+            window.appState = appState;
+            activeGroupData = null;
+
+            saveState(true);
+            switchMainView('planner');
+            renderAll();
+            updateLastSyncLabel('로그아웃됨 (게스트 모드)');
+            showToast('🚪 로그아웃되었습니다. 새 게스트 화면으로 초기화됩니다.');
+        }
+
+        function continueAsGuest() {
+            closeAccountModal();
+        }
+
+        function resetAllDataConfirm() {
+            const btn = event.target;
+            if (btn.dataset.confirmed !== 'true') {
+                btn.dataset.confirmed = 'true';
+                btn.textContent = '정말 초기화할까요? (한 번 더 클릭)';
+                setTimeout(() => {
+                    btn.dataset.confirmed = 'false';
+                    btn.textContent = '현재 화면 데이터 초기화';
+                }, 3000);
+                return;
+            }
+            const preservedProfile = { ...appState.userProfile };
+            localStorage.removeItem(STORAGE_KEY);
+            appState = JSON.parse(JSON.stringify(defaultState));
+            appState.userProfile = preservedProfile;
+            saveState();
+            closeAccountModal();
+            renderAll();
+            openCharacterModal(false);
+            showToast('현재 학습 데이터가 초기화되었습니다.');
+        }
+
+        /**
+         * 초기 실행
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            window.appState = appState;
+            window.renderAll = renderAll;
+            window.showToast = showToast;
+            window.updateLastSyncLabel = updateLastSyncLabel;
+            window.closeCharacterModal = closeCharacterModal;
+
+            applyTheme();
+            renderCurrentDate();
+            renderColorPresets();
+            updateTaskRewardPreview();
+            renderAll();
+            updateTimerDisplay();
+            updateLastSyncLabel();
+
+            document.getElementById('theme-toggle').addEventListener('click', toggleDarkMode);
+            document.getElementById('timer-subject-select').addEventListener('change', (e) => {
+                appState.selectedSubjectId = e.target.value;
+                saveState();
+                updateMateWidget();
+                if (typeof window.syncMyGroupPresence === 'function') window.syncMyGroupPresence();
+            });
+            document.getElementById('add-task-form').addEventListener('submit', handleAddTask);
+            document.getElementById('add-subject-form').addEventListener('submit', handleAddSubject);
+            document.getElementById('character-select-form').addEventListener('submit', handleCharacterSelectSubmit);
+            document.getElementById('create-group-form').addEventListener('submit', handleCreateGroupSubmit);
+            document.getElementById('join-group-form').addEventListener('submit', handleJoinGroupSubmit);
+            const loginForm = document.getElementById('account-login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', (e) => {
+                    if (typeof window.handleAccountLoginSubmit === 'function') {
+                        window.handleAccountLoginSubmit(e);
+                    }
+                });
+            }
+
+            const guestBtn = document.getElementById('guest-continue-btn');
+            if (guestBtn) {
+                guestBtn.addEventListener('click', continueAsGuest);
+            }
+        });
+
+        /**
+         * =====================================================================
+         * 열품타 스타일 스터디 그룹 UI & 상호작용 로직
+         * =====================================================================
+         */
+        function openCreateGroupModal() {
+            const modal = document.getElementById('create-group-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCreateGroupModal() {
+            const modal = document.getElementById('create-group-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openJoinGroupModal() {
+            const modal = document.getElementById('join-group-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeJoinGroupModal() {
+            const modal = document.getElementById('join-group-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleCreateGroupSubmit(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-group-name');
+            const descInput = document.getElementById('new-group-desc');
+            const goalInput = document.getElementById('new-group-goal-hours');
+
+            const name = nameInput.value.trim();
+            const desc = descInput.value.trim() || '함께 목표 공부시간을 달성해봐요!';
+            const goalHours = Math.max(1, Math.min(18, parseInt(goalInput.value, 10) || 4));
+
+            if (!name) return;
+
+            try {
+                const code = await window.createCloudStudyGroup(name, desc, goalHours * 60);
+                nameInput.value = '';
+                descInput.value = '';
+                closeCreateGroupModal();
+                selectStudyGroup(code);
+                playSoundEffect('coin');
+                showToast(`🎉 [${name}] 그룹 생성 완료! 초대코드: ${code}`, 'success');
+            } catch (err) {
+                showToast(err.message || '그룹 생성 중 오류가 발생했습니다.', 'warn');
+            }
+        }
+
+        async function handleJoinGroupSubmit(e) {
+            e.preventDefault();
+            const codeInput = document.getElementById('join-group-code-input');
+            const code = codeInput.value.trim().toUpperCase();
+            if (code.length < 4) {
+                showToast('올바른 초대 코드를 입력해 주세요.', 'warn');
+                return;
+            }
+
+            try {
+                const groupName = await window.joinCloudStudyGroup(code);
+                codeInput.value = '';
+                closeJoinGroupModal();
+                selectStudyGroup(code);
+                playSoundEffect('coin');
+                showToast(`🚀 [${groupName}] 스터디 그룹에 입장했습니다!`, 'success');
+            } catch (err) {
+                showToast(err.message || '그룹 입장에 실패했습니다.', 'warn');
+            }
+        }
+
+        function selectStudyGroup(code) {
+            appState.activeGroupCode = code;
+            saveState();
+            if (typeof window.subscribeToStudyGroup === 'function') {
+                window.subscribeToStudyGroup(code);
+            }
+            renderGroupSection();
+        }
+
+        function copyGroupInviteCode(code) {
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`📋 초대 코드 [${code}]가 복사되었습니다! 친구에게 공유해 보세요.`, 'success');
+            } catch (e) {
+                showToast(`초대 코드: ${code}`, 'info');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        async function leaveCurrentStudyGroup(code) {
+            if (typeof window.leaveCloudStudyGroup === 'function') {
+                await window.leaveCloudStudyGroup(code);
+            }
+            appState.joinedGroups = appState.joinedGroups.filter(g => g.code !== code);
+            appState.activeGroupCode = appState.joinedGroups[0]?.code || '';
+            activeGroupData = null;
+            saveState();
+            if (appState.activeGroupCode && typeof window.subscribeToStudyGroup === 'function') {
+                window.subscribeToStudyGroup(appState.activeGroupCode);
+            }
+            renderGroupSection();
+            showToast('스터디 그룹에서 나왔습니다.');
+        }
+
+        function renderGroupSection() {
+            const bar = document.getElementById('joined-groups-bar');
+            const container = document.getElementById('group-detail-container');
+            const liveDot = document.getElementById('nav-group-live-dot');
+            if (!bar || !container) return;
+
+            const groups = appState.joinedGroups || [];
+            if (liveDot) {
+                if (groups.length > 0) liveDot.classList.remove('hidden');
+                else liveDot.classList.add('hidden');
+            }
+
+            if (groups.length === 0) {
+                bar.innerHTML = '';
+                container.innerHTML = `
+                    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center shadow-sm">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-3xl bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-3xl">
+                            👥
+                        </div>
+                        <h3 class="text-lg font-extrabold mb-1.5">아직 참여 중인 스터디 그룹이 없습니다</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6 leading-relaxed">
+                            새 스터디 그룹을 만들어 친구들을 초대하거나, 초대 코드(<strong class="font-mono text-indigo-600 dark:text-indigo-400">STUDY1</strong>)를 입력해 실시간 공부 시간 랭킹에 참여해 보세요!
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button type="button" onclick="openCreateGroupModal()"
+                                class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-500/20 transition">
+                                + 첫 스터디 그룹 만들기
+                            </button>
+                            <button type="button" onclick="openJoinGroupModal()"
+                                class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-extrabold transition">
+                                🔑 초대 코드 입력하기
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!appState.activeGroupCode || !groups.some(g => g.code === appState.activeGroupCode)) {
+                appState.activeGroupCode = groups[0].code;
+            }
+
+            bar.innerHTML = groups.map(g => {
+                const isActive = g.code === appState.activeGroupCode;
+                return `
+                    <button type="button" onclick="selectStudyGroup('${g.code}')"
+                        class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold shrink-0 border transition ${isActive
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-400'}">
+                        🔥 ${escapeHtml(g.name)}
+                    </button>
+                `;
+            }).join('');
+
+            if (!activeGroupData || activeGroupData.code !== appState.activeGroupCode) {
+                if (typeof window.subscribeToStudyGroup === 'function') {
+                    window.subscribeToStudyGroup(appState.activeGroupCode);
+                }
+            }
+
+            if (!activeGroupData || activeGroupData.code !== appState.activeGroupCode) {
+                container.innerHTML = `
+                    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-10 text-center text-xs sm:text-sm text-slate-400">
+                        그룹원 실시간 공부 현황을 불러오는 중입니다... ⏳
+                    </div>
+                `;
+                return;
+            }
+
+            const todayKey = getTodayKey();
+            const myMemberId = getMemberStableId();
+            const membersMap = activeGroupData.members || {};
+            const goalMinutes = activeGroupData.goalMinutes || 240;
+            const goalSeconds = goalMinutes * 60;
+
+            const memberList = Object.values(membersMap).map(m => {
+                let totalSec = (m.dateKey === todayKey) ? (m.todaySeconds || 0) : 0;
+                let isStudyingNow = Boolean(m.isStudying && m.dateKey === todayKey);
+
+                if (m.memberId === myMemberId) {
+                    totalSec = getTodayTotalSeconds();
+                    isStudyingNow = timerRunning;
+                } else if (isStudyingNow && m.studyingStartedAt) {
+                    const extraLiveSec = Math.max(0, Math.floor((Date.now() - m.studyingStartedAt) / 1000));
+                    totalSec += Math.min(extraLiveSec, 14400);
+                }
+
+                return {
+                    ...m,
+                    computedSeconds: totalSec,
+                    isStudyingNow
+                };
+            });
+
+            memberList.sort((a, b) => b.computedSeconds - a.computedSeconds);
+
+            const studyingCount = memberList.filter(m => m.isStudyingNow).length;
+            const avgSeconds = memberList.length > 0
+                ? Math.floor(memberList.reduce((acc, m) => acc + m.computedSeconds, 0) / memberList.length)
+                : 0;
+
+            const cardsHtml = memberList.map((m, idx) => {
+                const rank = idx + 1;
+                const rankBadge = rank === 1 ? '🥇 1위' : rank === 2 ? '🥈 2위' : rank === 3 ? '🥉 3위' : `${rank}위`;
+                const speciesInfo = CHARACTER_SPECIES[m.mateSpecies] || CHARACTER_SPECIES.owl;
+                const pct = Math.min(100, Math.round((m.computedSeconds / goalSeconds) * 100));
+                const isMe = m.memberId === myMemberId;
+
+                return `
+                    <div class="p-4 sm:p-5 rounded-3xl border transition relative overflow-hidden ${m.isStudyingNow
+                        ? 'bg-gradient-to-br from-indigo-50/90 via-white to-emerald-50/60 dark:from-indigo-950/50 dark:via-slate-900 dark:to-emerald-950/30 border-indigo-400 dark:border-indigo-600 shadow-md shadow-indigo-500/10'
+                        : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'}">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${rank === 1
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">
+                                ${rankBadge}
+                            </span>
+                            ${m.isStudyingNow
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold animate-pulse">
+                                    🔥 ${escapeHtml(m.currentSubject || '집중')} 중
+                                   </span>`
+                                : `<span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 text-[11px] font-bold">
+                                    휴식 중 💤
+                                   </span>`}
+                        </div>
+
+                        <div class="flex items-center gap-3.5 mb-3.5">
+                            <div class="relative w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 flex items-center justify-center text-3xl shrink-0">
+                                ${m.equippedHat ? `<span class="absolute -top-2 text-base">${escapeHtml(m.equippedHat)}</span>` : ''}
+                                <span class="${m.isStudyingNow ? 'animate-float' : ''}">${speciesInfo.emoji}</span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm sm:text-base font-extrabold truncate">${escapeHtml(m.nickname || '열공메이트')}</span>
+                                    ${isMe ? '<span class="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-[10px] font-extrabold">나</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    Lv.${m.mateLevel || 1} ${escapeHtml(m.mateName || speciesInfo.defaultName)}
+                                </div>
+                                <div class="text-lg sm:text-xl font-mono font-extrabold mt-0.5 ${m.isStudyingNow ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-slate-100'}">
+                                    ${formatClock(m.computedSeconds)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                <span>그룹 목표 달성률</span>
+                                <span>${pct}% (${formatDurationKorean(m.computedSeconds)} / ${Math.floor(goalMinutes / 60)}시간)</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-500 ${m.isStudyingNow ? 'bg-gradient-to-r from-indigo-500 to-emerald-500' : 'bg-slate-400 dark:bg-slate-600'}" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-lg font-extrabold">${escapeHtml(activeGroupData.name)}</h3>
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+                                    🔥 ${studyingCount} / ${memberList.length}명 열공 중
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(activeGroupData.description || '')}</p>
+                            <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mt-2">
+                                그룹 평균 공부 시간: <span class="text-indigo-600 dark:text-indigo-400">${formatDurationKorean(avgSeconds)}</span> · 일일 목표: ${Math.floor(goalMinutes / 60)}시간
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 flex-wrap shrink-0">
+                            <button type="button" onclick="copyGroupInviteCode('${activeGroupData.code}')"
+                                class="px-3.5 py-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold transition flex items-center gap-1.5">
+                                <span>초대코드:</span>
+                                <span class="font-mono text-sm tracking-wider">${activeGroupData.code}</span>
+                                <span>📋</span>
+                            </button>
+                            <button type="button" onclick="leaveCurrentStudyGroup('${activeGroupData.code}')"
+                                class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-500 text-xs font-bold transition">
+                                나가기
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${cardsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * =====================================================================
+         * GitHub Pages & 로컬 단독 실행용 인증·동기화 엔진 (외부 서버 불필요)
+         * =====================================================================
+         */
+        (function () {
+            let subscribedGroupCode = null;
+            let syncDebounceTimer = null;
+            window.__clientTabId = 'tab_' + Math.random().toString(36).slice(2, 10);
+
+            function getAccountsDB() {
+                try {
+                    return JSON.parse(localStorage.getItem(ACCOUNTS_DB_KEY) || '{}');
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function saveAccountsDB(dbObj) {
+                localStorage.setItem(ACCOUNTS_DB_KEY, JSON.stringify(dbObj));
+            }
+
+            function getGroupsDB() {
+                try {
+                    return JSON.parse(localStorage.getItem(GROUPS_DB_KEY) || '{}');
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function saveGroupsDB(dbObj) {
+                localStorage.setItem(GROUPS_DB_KEY, JSON.stringify(dbObj));
+            }
+
+            function ensureSampleGroupSeed() {
+                const groups = getGroupsDB();
+                if (!groups['STUDY1']) {
+                    const todayKey = getTodayKey();
+                    groups['STUDY1'] = {
+                        code: 'STUDY1',
+                        name: '열공 메이트 오픈 스터디반 🔥',
+                        description: '누구나 초대코드 STUDY1 로 입장해 함께 공부하는 오픈 그룹입니다!',
+                        goalMinutes: 240,
+                        createdAt: Date.now(),
+                        members: {
+                            'sample_owl_1': {
+                                memberId: 'sample_owl_1',
+                                nickname: '새벽기상러',
+                                mateSpecies: 'owl',
+                                mateName: '지혜부엉',
+                                mateLevel: 4,
+                                equippedHat: '🎓',
+                                dateKey: todayKey,
+                                todaySeconds: 5400,
+                                isStudying: true,
+                                studyingStartedAt: Date.now() - 1200 * 1000,
+                                currentSubject: '수학',
+                                updatedAt: Date.now()
+                            },
+                            'sample_cat_2': {
+                                memberId: 'sample_cat_2',
+                                nickname: '치즈집사',
+                                mateSpecies: 'cat',
+                                mateName: '치즈',
+                                mateLevel: 3,
+                                equippedHat: '🌱',
+                                dateKey: todayKey,
+                                todaySeconds: 3600,
+                                isStudying: false,
+                                studyingStartedAt: null,
+                                currentSubject: '영어',
+                                updatedAt: Date.now()
+                            }
+                        }
+                    };
+                    saveGroupsDB(groups);
+                }
+            }
+
+            function buildMyMemberPayload() {
+                const state = window.appState || {};
+                const todaySavedSecs = (state.subjects || []).reduce((acc, s) => acc + (s.todaySeconds || 0), 0);
+                const currentSub = (state.subjects || []).find(s => s.id === state.selectedSubjectId);
+                const hatItem = COSMETIC_ITEMS.find(i => i.id === state.mate?.equippedHat) || null;
+
+                const displayName = (state.userProfile?.isLoggedIn && state.userProfile?.nickname)
+                    ? state.userProfile.nickname
+                    : `${state.mate?.name || '부엉이'}의 주인`;
+
+                return {
+                    memberId: getMemberStableId(),
+                    nickname: displayName,
+                    mateSpecies: state.mate?.species || 'owl',
+                    mateName: state.mate?.name || '부엉이',
+                    mateLevel: state.mate?.level || 1,
+                    equippedHat: hatItem ? hatItem.emoji : '',
+                    dateKey: getTodayKey(),
+                    todaySeconds: todaySavedSecs,
+                    isStudying: Boolean(timerRunning),
+                    studyingStartedAt: timerRunning ? (Date.now() - (elapsedSeconds * 1000)) : null,
+                    currentSubject: currentSub ? currentSub.name : '자율학습',
+                    updatedAt: Date.now()
+                };
+            }
+
+            window.subscribeToStudyGroup = function (groupCode) {
+                subscribedGroupCode = groupCode;
+                if (!groupCode) return;
+                ensureSampleGroupSeed();
+                const groups = getGroupsDB();
+                if (groups[groupCode]) {
+                    activeGroupData = groups[groupCode];
+                    if (typeof renderGroupSection === 'function') {
+                        renderGroupSection();
+                    }
+                }
+            };
+
+            window.syncMyGroupPresence = async function () {
+                const groupsList = window.appState?.joinedGroups || [];
+                if (groupsList.length === 0) return;
+
+                const groupsDB = getGroupsDB();
+                const payload = buildMyMemberPayload();
+                let changed = false;
+
+                for (const g of groupsList) {
+                    if (groupsDB[g.code]) {
+                        groupsDB[g.code].members = groupsDB[g.code].members || {};
+                        groupsDB[g.code].members[payload.memberId] = payload;
+                        changed = true;
+                        if (subscribedGroupCode === g.code) {
+                            activeGroupData = groupsDB[g.code];
+                        }
+                    }
+                }
+                if (changed) {
+                    saveGroupsDB(groupsDB);
+                }
+            };
+
+            window.createCloudStudyGroup = async function (name, description, goalMinutes) {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                const groupsDB = getGroupsDB();
+                let code = '';
+                do {
+                    code = '';
+                    for (let i = 0; i < 6; i++) {
+                        code += chars.charAt(Math.floor(Math.random() * chars.length));
+                    }
+                } while (groupsDB[code]);
+
+                const memberPayload = buildMyMemberPayload();
+                groupsDB[code] = {
+                    code,
+                    name,
+                    description,
+                    goalMinutes,
+                    createdAt: Date.now(),
+                    members: {
+                        [memberPayload.memberId]: memberPayload
+                    }
+                };
+                saveGroupsDB(groupsDB);
+
+                if (!Array.isArray(window.appState.joinedGroups)) {
+                    window.appState.joinedGroups = [];
+                }
+                window.appState.joinedGroups.push({ code, name });
+                window.appState.activeGroupCode = code;
+                activeGroupData = groupsDB[code];
+                saveState();
+                return code;
+            };
+
+            window.joinCloudStudyGroup = async function (code) {
+                ensureSampleGroupSeed();
+                const groupsDB = getGroupsDB();
+                const group = groupsDB[code];
+                if (!group) {
+                    throw new Error('존재하지 않는 초대 코드입니다. (체험 코드: STUDY1)');
+                }
+
+                const memberPayload = buildMyMemberPayload();
+                group.members = group.members || {};
+                group.members[memberPayload.memberId] = memberPayload;
+                saveGroupsDB(groupsDB);
+
+                if (!Array.isArray(window.appState.joinedGroups)) {
+                    window.appState.joinedGroups = [];
+                }
+                if (!window.appState.joinedGroups.some(g => g.code === code)) {
+                    window.appState.joinedGroups.push({ code, name: group.name });
+                }
+                window.appState.activeGroupCode = code;
+                activeGroupData = group;
+                saveState();
+                return group.name;
+            };
+
+            window.leaveCloudStudyGroup = async function (code) {
+                if (!code) return;
+                const groupsDB = getGroupsDB();
+                if (groupsDB[code] && groupsDB[code].members) {
+                    const memberId = getMemberStableId();
+                    delete groupsDB[code].members[memberId];
+                    saveGroupsDB(groupsDB);
+                }
+            };
+
+            window.cloudAuthenticate = async function (mode, accountId, pwHash, nickname) {
+                const accountsDB = getAccountsDB();
+
+                if (mode === 'signup') {
+                    if (accountsDB[accountId]) {
+                        throw new Error('이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.');
+                    }
+                    // 실행 중인 타이머 정지 및 초기화
+                    if (typeof resetTimerOnly === 'function') {
+                        resetTimerOnly();
+                    }
+                    // 새 계정은 기존 계정/게스트 데이터가 남지 않도록 초기 상태(defaultState)에서 새로 시작
+                    const freshState = JSON.parse(JSON.stringify(defaultState));
+                    freshState.darkMode = window.appState.darkMode;
+                    freshState.mate.initialized = false;
+                    freshState.userProfile = {
+                        userId: accountId,
+                        nickname,
+                        isLoggedIn: true
+                    };
+
+                    window.appState = freshState;
+                    appState = freshState;
+                    activeGroupData = null;
+                    subscribedGroupCode = null;
+
+                    accountsDB[accountId] = {
+                        accountId,
+                        nickname,
+                        pwHash,
+                        stateJson: JSON.stringify(window.appState),
+                        updatedAt: Date.now()
+                    };
+                    saveAccountsDB(accountsDB);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
+
+                    if (typeof switchMainView === 'function') switchMainView('planner');
+                    if (typeof window.renderAll === 'function') window.renderAll();
+                    if (typeof window.updateLastSyncLabel === 'function') window.updateLastSyncLabel();
+                    if (typeof openCharacterModal === 'function') openCharacterModal(false);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(`🎉 [${accountId}] 새 계정 생성 완료! 처음부터 새롭게 시작합니다.`, 'success');
+                    }
+                } else {
+                    const record = accountsDB[accountId];
+                    if (!record) {
+                        throw new Error('존재하지 않는 아이디입니다. [회원가입] 탭에서 먼저 계정을 만들어 주세요.');
+                    }
+                    if (record.pwHash !== pwHash) {
+                        throw new Error('비밀번호가 일치하지 않습니다.');
+                    }
+
+                    if (typeof resetTimerOnly === 'function') {
+                        resetTimerOnly();
+                    }
+                    activeGroupData = null;
+                    subscribedGroupCode = null;
+
+                    if (record.stateJson) {
+                        const loadedState = JSON.parse(record.stateJson);
+                        const baseCleanState = JSON.parse(JSON.stringify(defaultState));
+                        window.appState = {
+                            ...baseCleanState,
+                            ...loadedState,
+                            userProfile: {
+                                userId: accountId,
+                                nickname: record.nickname || nickname,
+                                isLoggedIn: true
+                            }
+                        };
+                        appState = window.appState;
+                    } else {
+                        window.appState.userProfile = {
+                            userId: accountId,
+                            nickname: record.nickname || nickname,
+                            isLoggedIn: true
+                        };
+                    }
+
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
+                    if (window.appState.mate?.initialized && typeof window.closeCharacterModal === 'function') {
+                        window.closeCharacterModal();
+                    }
+                    if (typeof window.renderAll === 'function') window.renderAll();
+                    if (typeof window.updateLastSyncLabel === 'function') window.updateLastSyncLabel();
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(`🔓 [${window.appState.userProfile.nickname}]님 환영합니다! 학습 기록을 불러왔습니다.`, 'success');
+                    }
+                }
+            };
+
+            window.pushStateToCloud = function (immediate = false) {
+                const profile = window.appState?.userProfile;
+                if (!profile?.isLoggedIn || !profile?.userId) return;
+
+                const executePush = () => {
+                    try {
+                        const accountsDB = getAccountsDB();
+                        if (accountsDB[profile.userId]) {
+                            accountsDB[profile.userId].stateJson = JSON.stringify(window.appState);
+                            accountsDB[profile.userId].nickname = profile.nickname;
+                            accountsDB[profile.userId].updatedAt = Date.now();
+                            saveAccountsDB(accountsDB);
+                        }
+                        if (typeof window.updateLastSyncLabel === 'function') {
+                            window.updateLastSyncLabel();
+                        }
+                        if (immediate && typeof window.showToast === 'function') {
+                            window.showToast('☁️ 계정에 최신 학습 데이터를 저장했습니다!', 'success');
+                        }
+                        window.syncMyGroupPresence();
+                    } catch (e) {
+                        console.error('계정 데이터 저장 오류:', e);
+                    }
+                };
+
+                if (immediate) {
+                    clearTimeout(syncDebounceTimer);
+                    executePush();
+                } else {
+                    clearTimeout(syncDebounceTimer);
+                    syncDebounceTimer = setTimeout(executePush, 300);
+                }
+            };
+
+            window.detachCloudListener = function () {};
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === GROUPS_DB_KEY && subscribedGroupCode) {
+                    const groups = getGroupsDB();
+                    if (groups[subscribedGroupCode]) {
+                        activeGroupData = groups[subscribedGroupCode];
+                        if (typeof renderGroupSection === 'function') renderGroupSection();
+                    }
+                }
+                if (e.key === ACCOUNTS_DB_KEY && window.appState?.userProfile?.isLoggedIn) {
+                    const accountsDB = getAccountsDB();
+                    const rec = accountsDB[window.appState.userProfile.userId];
+                    if (rec && rec.stateJson) {
+                        const remoteState = JSON.parse(rec.stateJson);
+                        window.appState = {
+                            ...window.appState,
+                            ...remoteState,
+                            userProfile: window.appState.userProfile
+                        };
+                        appState = window.appState;
+                        if (typeof window.renderAll === 'function') window.renderAll();
+                    }
+                }
+            });
+
+            ensureSampleGroupSeed();
+            const activeCode = window.appState?.activeGroupCode || window.appState?.joinedGroups?.[0]?.code;
+            if (activeCode) {
+                window.subscribeToStudyGroup(activeCode);
+                window.syncMyGroupPresence();
+            }
+        })();
+    </script>
+</body>
+</html>
